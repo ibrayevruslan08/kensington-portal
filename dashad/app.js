@@ -44,7 +44,7 @@ const minPrice = us => {const p = us.map(u => u.price).filter(Boolean); return p
 /* ---------- state ---------- */
 let AGENT = store.get('dg-agent', null);
 let OFFERS = store.get('dg-offers', []);
-const blankOffer = () => ({id:uid('K'), client:'', phone:'', items:[], dep:'', months:'', note:'', status:'draft', created:today(), updated:today()});
+const blankOffer = () => ({id:uid('K'), client:'', items:[], plans:{}, note:'', status:'draft', created:today(), updated:today()});
 let OFFER = store.get('dg-draft', null) || blankOffer();
 OFFER.items = (OFFER.items || []).filter(i => i.pid && PJ[i.pid]);
 let CUR = PJ[store.get('dg-proj', '')] ? store.get('dg-proj', '') : D.projects[0].id;
@@ -76,13 +76,16 @@ function toggleItem(key){
 const itemPrice = i => Math.max(0, num(i.price) - num(i.disc));
 const total = (o = OFFER) => (o.items || []).reduce((s, i) => s + itemPrice(i), 0);
 const itemLabel = i => ((PJ[i.pid] || {}).short || '') + (i.no ? ' · ' + i.no : '');
-function plan(o = OFFER){
-  const P = (PJ[(o.items[0] || {}).pid] || PJ[CUR]).plan;
-  const t = total(o), depP = o.dep !== '' && o.dep != null ? num(o.dep) : P.dep, m = Math.max(0, Math.round(o.months !== '' && o.months != null ? num(o.months) : P.months));
-  const dep = t * depP / 100, rest = t - dep;
-  const fee = o.items.length ? o.items.reduce((s, i) => s + ((PJ[i.pid] || {plan:{}}).plan.fee || 0), 0) : P.fee || 0;
-  return {t, depP, dep, rest, m, per:m ? rest / m : 0, fee, text:P.text};
+/* план оплаты застройщика по каждому проекту в КП */
+const pIdx = (o, pid) => Math.max(0, num((o.plans || {})[pid]));
+function groups(o = OFFER){
+  return [...new Set((o.items || []).map(i => i.pid))].filter(id => PJ[id]).map(pid => {
+    const its = o.items.filter(i => i.pid === pid), base = its.reduce((s, i) => s + itemPrice(i), 0);
+    return {pid, p:PJ[pid], its, base, sc:base ? window.KIPDF.schedule(PJ[pid], pIdx(o, pid), base) : null};
+  });
 }
+const netTotal = (o = OFFER) => groups(o).reduce((s, g) => s + (g.sc ? g.sc.net : g.base), 0);
+function plan(o = OFFER){const gs = groups(o); return {t:gs.reduce((s, g) => s + (g.sc ? g.sc.net : g.base), 0), base:total(o), groups:gs}}
 
 /* ---------- public page ---------- */
 function renderPublic(){
@@ -228,11 +231,11 @@ function topBar(title){
     '<button class="btn" data-act="new">' + ic('plus') + 'Новое КП</button><button class="av" data-go="profile" title="Профиль">' + esc(initials()) + '</button></div></div>';
 }
 function kpis(){
-  const sent = OFFERS.filter(o => o.status === 'sent').length, cl = new Set(OFFERS.map(o => (o.client || '').toLowerCase()).filter(Boolean)).size, n = Math.max(OFFERS.length, 1);
+  const sent = OFFERS.filter(o => o.status === 'sent').length, cl = OFFERS.reduce((s, o) => s + (o.items || []).length, 0), n = Math.max(OFFERS.length, 1);
   return '<div class="kpis" id="kpis"><div class="kp kh"><small>Dashad Group</small><div><b>' + D.projects.length + ' проекта · ' + ((n => n + ' ' + plural(n, 'юнит', 'юнита', 'юнитов'))(UNITS.filter(u => u.price).length)) + '</b><br><span>' + D.projects.map(p => esc(p.short)).join(' · ') + '</span></div></div>' +
     '<div class="kp"><small>КП сохранено</small><b>' + OFFERS.length + '</b><div class="ln"><i style="width:' + (OFFERS.length ? 100 : 0) + '%"></i></div></div>' +
     '<div class="kp"><small>Отправлено</small><b>' + sent + '</b><div class="ln"><i style="width:' + (sent / n * 100) + '%"></i></div></div>' +
-    '<div class="kp"><small>Клиентов</small><b>' + cl + '</b><div class="ln"><i style="width:' + (cl / n * 100) + '%"></i></div></div></div>';
+    '<div class="kp"><small>Объектов в КП</small><b>' + cl + '</b><div class="ln"><i style="width:' + Math.min(100, cl * 10) + '%"></i></div></div></div>';
 }
 function unitsPanel(){
   const q = QUERY.toLowerCase();
@@ -250,40 +253,45 @@ function unitsPanel(){
 }
 function builder(){
   const o = OFFER, p = plan(), f = o.items[0], fu = f && UK[f.key];
-  const P = (PJ[(f || {}).pid] || PJ[CUR]).plan;
   const items = o.items.map((it, i) => '<div class="it"><div class="hd"><div><b>' + esc(itemLabel(it)) + '</b><small>' + esc(it.name || '') + '</small></div><button data-rm="' + i + '" aria-label="Убрать">×</button></div><div class="f3">' +
       '<label class="mi"><span>Площадь, м²</span><input data-i="' + i + '" data-k="area" inputmode="decimal" value="' + esc(it.area) + '"></label>' +
       '<label class="mi"><span>Цена, £</span><input data-i="' + i + '" data-k="price" inputmode="numeric" value="' + esc(it.price) + '" placeholder="по запросу"></label>' +
       '<label class="mi"><span>Скидка, £</span><input data-i="' + i + '" data-k="disc" inputmode="numeric" value="' + esc(it.disc) + '" placeholder="0"></label></div></div>').join('');
   return '<div class="panel kb" id="kb"><div class="ph2"><h2>Конструктор КП</h2><small>' + (o.items.length ? 'сохраняется автоматически' : '') + '</small></div>' +
     '<div class="cover" style="' + (fu ? 'background-image:url(' + img(fu.img, 1) + ')' : '') + '">' + (f ? '<span>' + esc(itemLabel(f)) + (o.items.length > 1 ? ' + ещё ' + (o.items.length - 1) : '') + '</span>' : 'Добавьте юниты из таблицы кнопкой «+ КП»') + '</div>' +
-    '<div class="client"><label class="mi"><span>Клиент</span><input id="k-client" value="' + esc(o.client) + '" placeholder="Имя клиента"></label><label class="mi"><span>WhatsApp клиента</span><input id="k-phone" type="tel" value="' + esc(o.phone) + '" placeholder="+7…"></label></div>' +
+    '<label class="mi"><span>Подпись на обложке · необязательно</span><input id="k-client" value="' + esc(o.client) + '" placeholder="Например: «Для Анны» или оставьте пустым"></label><p class="hint">' + ic('info') + '<span>Данные клиента не нужны: КП собирается без имени и телефона и не передаёт их застройщику.</span></p>' +
     items +
-    '<div class="client" style="margin-top:10px"><label class="mi"><span>Первый взнос, %</span><input id="k-dep" inputmode="numeric" value="' + esc(o.dep) + '" placeholder="' + P.dep + '"></label><label class="mi"><span>Рассрочка, мес.</span><input id="k-months" inputmode="numeric" value="' + esc(o.months) + '" placeholder="' + P.months + '"></label></div>' +
+    p.groups.filter(g => g.p.plans && g.p.plans.length > 1).map(g => {const k0 = Math.min(pIdx(o, g.pid), g.p.plans.length - 1); return '<div class="plansel"><span class="plh">План оплаты · ' + esc(g.p.short) + '</span><div class="pbtn">' + g.p.plans.map((P, k) => '<button type="button" data-pl="' + g.pid + ':' + k + '" aria-pressed="' + (k === k0) + '">' + esc(P.n) + (P.disc ? '<small>−' + String(P.disc).replace('.', ',') + '%</small>' : P.rent ? '<small>аренда</small>' : '') + '</button>').join('') + '</div><p>' + esc(g.p.plans[k0].t) + '</p></div>'}).join('') +
     '<div class="lines" id="klines">' + linesHtml(p) + '</div>' +
     '<label class="mi"><span>Комментарий для клиента</span><textarea id="k-note" rows="2">' + esc(o.note) + '</textarea></label>' +
     '<div class="tot"><span>Итого</span><b id="ktot">' + money(p.t) + '</b></div>' +
     '<div class="acts"><button class="btn" data-act="pdf">' + ic('dl') + 'PDF</button><button class="btn wa" data-act="wa">' + ic('wa') + 'WhatsApp</button><button class="btn gh" data-act="save">' + ic('save') + 'Сохранить</button><button class="btn gh" data-act="preview">' + ic('eye') + 'Просмотр</button></div><div class="kst" id="kst"></div></div>';
 }
 function linesHtml(p){
-  const disc = OFFER.items.reduce((s, i) => s + num(i.disc), 0);
-  return (disc ? '<div><span>Скидка</span><b>− ' + money(disc) + '</b></div>' : '') +
-    '<div><span>Стоимость</span><b>' + money(p.t) + '</b></div>' + (p.fee ? '<div><span>Бронь (входит во взнос)</span><b>' + money(p.fee) + '</b></div>' : '') +
-    '<div><span>Первый взнос ' + p.depP + '%</span><b>' + money(p.dep) + '</b></div><div><span>Остаток</span><b>' + money(p.rest) + '</b></div>' +
-    (p.m ? '<div><span>Ежемесячно × ' + p.m + '</span><b>' + money(p.per) + '</b></div>' : '') + '<small class="pt">' + esc(p.text) + '</small>';
+  const ad = OFFER.items.reduce((s, i) => s + num(i.disc), 0);
+  return (ad ? '<div><span>Скидка агента</span><b>− ' + money(ad) + '</b></div>' : '') + p.groups.map(g => {
+    if (!g.sc) return '<div class="gh"><span>' + esc(g.p.short) + '</span><b>цена по запросу</b></div>';
+    const sc = g.sc;
+    return '<div class="gh"><span>' + esc(g.p.short) + ' · ' + esc(sc.P.n) + '</span><b>' + money(sc.base) + '</b></div>' +
+      (sc.disc ? '<div><span>Скидка по плану ' + String(sc.P.disc).replace('.', ',') + '%</span><b class="ok">− ' + money(sc.disc) + '</b></div><div><span>К оплате</span><b>' + money(sc.net) + '</b></div>' : '') +
+      sc.rows.map((r, i) => '<div class="sg sg' + i + '"><span><i></i>' + esc(r.l) + ' ' + String(r.pct).replace('.', ',') + '%<small>' + esc(r.when) + '</small></span><b>' + (r.cnt > 1 ? money(r.per) + ' × ' + r.cnt : money(r.amt)) + '</b></div>').join('') +
+      (sc.vat ? '<div class="mutd"><span>НДС ' + sc.vatP + '% (отдельно)</span><b>' + money(sc.vat) + '</b></div>' : '') +
+      (sc.rent ? '<div class="mutd"><span>Гарантия аренды ' + sc.rent.pct + '% × ' + sc.rent.years + ' г.</span><b>≈ ' + money(sc.rent.year) + ' / год</b></div>' : '');
+  }).join('');
 }
 
 function offersView(){
   if (!OFFERS.length) return '<div class="panel"><div class="empty"><h3>Пока нет сохранённых КП</h3><p>Соберите первое предложение на вкладке «Обзор».</p><br><button class="btn" data-go="cabinet">Собрать КП</button></div></div>';
   const q = QUERY.toLowerCase(), lab = i => i.pid ? itemLabel(i) : (i.name || i.unit || i.type || '');
   const list = OFFERS.filter(o => !q || (o.client + ' ' + o.items.map(lab).join(' ')).toLowerCase().includes(q)).slice().sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
-  return '<div class="panel offers"><div class="ph2"><h2>Мои КП</h2><small style="color:var(--mut)">' + OFFERS.length + ' всего</small></div><table class="stack"><thead><tr><th>Клиент</th><th>Объекты</th><th>Сумма</th><th>Дата</th><th>Статус</th><th></th></tr></thead><tbody>' +
-    list.map(o => '<tr><td class="u0"><b>' + esc(o.client || 'Без имени') + '</b><br><small style="color:var(--mut)">' + esc(o.phone || '') + '</small></td><td>' + o.items.map(i => esc(lab(i))).join(', ') + '</td><td><b>' + money(total(o)) + '</b></td><td>' + esc(fdate(o.updated)) + '</td><td><span class="st ' + (o.status === 'sent' ? 'sent' : 'd') + '">' + (o.status === 'sent' ? 'Отправлено' : 'Черновик') + '</span></td><td style="white-space:nowrap"><button class="btn sm" data-open="' + esc(o.id) + '">Открыть</button>' + (o.phone ? '<a class="btn sm wa" target="_blank" rel="noopener" title="Написать клиенту в WhatsApp" aria-label="Написать клиенту в WhatsApp" href="' + esc(followLink(o)) + '">' + ic('wa') + '</a>' : '') + '<button class="btn sm gh" data-del="' + esc(o.id) + '" aria-label="Удалить">' + ic('trash') + '</button></td></tr>').join('') + '</tbody></table></div>';
+  return '<div class="panel offers"><div class="ph2"><h2>Мои КП</h2><small style="color:var(--mut)">' + OFFERS.length + ' всего</small></div><table class="stack"><thead><tr><th>КП</th><th>Объекты</th><th>Сумма</th><th>Дата</th><th>Статус</th><th></th></tr></thead><tbody>' +
+    list.map(o => '<tr><td class="u0"><b>' + esc(o.client || 'КП от ' + fdate(o.created || o.updated)) + '</b><br><small style="color:var(--mut)">' + esc(planNames(o)) + '</small></td><td>' + o.items.map(i => esc(lab(i))).join(', ') + '</td><td><b>' + money(netTotal(o)) + '</b></td><td>' + esc(fdate(o.updated)) + '</td><td><span class="st ' + (o.status === 'sent' ? 'sent' : 'd') + '">' + (o.status === 'sent' ? 'Отправлено' : 'Черновик') + '</span></td><td style="white-space:nowrap"><button class="btn sm" data-open="' + esc(o.id) + '">Открыть</button>' + '<a class="btn sm wa" target="_blank" rel="noopener" title="Напомнить клиенту в WhatsApp" aria-label="Напомнить клиенту в WhatsApp" href="' + esc(followLink(o)) + '">' + ic('wa') + '</a>' + '<button class="btn sm gh" data-del="' + esc(o.id) + '" aria-label="Удалить">' + ic('trash') + '</button></td></tr>').join('') + '</tbody></table></div>';
 }
+const planNames = o => groups(o).filter(g => g.sc).map(g => g.p.short + ' · ' + g.sc.P.n).join(', ');
 function followLink(o){
   const lab = i => i.pid && PJ[i.pid] ? PJ[i.pid].short + ' ' + i.no : (i.name || '');
-  const t = 'Здравствуйте' + (o.client ? ', ' + o.client : '') + '! Напоминаю о предложении по ' + o.items.map(lab).join(', ') + ' (Dashad Group, Северный Кипр). Удалось посмотреть PDF? С радостью отвечу на вопросы или организую онлайн-показ.\n\n' + AGENT.fn + ' ' + AGENT.ln + ', ' + AGENT.agency;
-  return 'https://wa.me/' + String(o.phone).replace(/\D/g, '') + '?text=' + encodeURIComponent(t);
+  const t = 'Здравствуйте! Напоминаю о предложении по ' + o.items.map(lab).join(', ') + ' (Dashad Group, Северный Кипр). Удалось посмотреть PDF? С радостью отвечу на вопросы или организую онлайн-показ.\n\n' + AGENT.fn + ' ' + AGENT.ln + ', ' + AGENT.agency;
+  return 'https://wa.me/?text=' + encodeURIComponent(t);
 }
 function materialsView(){
   return '<div class="mrows">' + D.projects.map(p => '<div class="mrow"><div class="mh" style="background-image:linear-gradient(90deg,rgba(10,58,69,.9),rgba(10,58,69,.3)),url(' + img(p.hero, 1) + ')"><small>' + esc(p.place) + '</small><b>' + esc(p.name) + '</b><span>' + esc(p.status) + (p.priceDate ? ' · прайс ' + esc(fdate(p.priceDate)) : ' · прайса нет') + '</span></div>' +
@@ -338,22 +346,22 @@ function route(){
 /* ---------- offer actions ---------- */
 function syncFields(){
   const g = id => $(id) ? $(id).value : undefined;
-  if ($('#k-client')) {OFFER.client = g('#k-client').trim(); OFFER.phone = g('#k-phone').trim(); OFFER.dep = g('#k-dep').trim(); OFFER.months = g('#k-months').trim(); OFFER.note = g('#k-note')}
+  if ($('#k-client')) {OFFER.client = g('#k-client').trim(); OFFER.note = g('#k-note'); OFFER.plans = OFFER.plans || {}; }
 }
 async function saveOffer(status){
   syncFields();
   if (!OFFER.items.length) {toast('Добавьте хотя бы один юнит в КП'); return false}
   OFFER.updated = today(); if (status) OFFER.status = status;
   const i = OFFERS.findIndex(o => o.id === OFFER.id); const copy = JSON.parse(JSON.stringify(OFFER));
-  copy.total = total(copy); copy.objects = copy.items.map(itemLabel).join(', ');
+  copy.total = netTotal(copy); copy.objects = copy.items.map(itemLabel).join(', ');
   if (i >= 0) OFFERS[i] = copy; else OFFERS.push(copy);
   saveAll(); saveDraft(); const k = $('#kpis'); if (k) k.outerHTML = kpis(); const n = $('.nv[data-go=offers]'); if (n) n.innerHTML = ic('doc') + 'Мои КП<span class="n">' + OFFERS.length + '</span>';
-  api('offer', {agentId:AGENT.id, agent:AGENT.fn + ' ' + AGENT.ln, offer:copy});
+  const {client, phone, ...pub} = copy; api('offer', {agentId:AGENT.id, agent:AGENT.fn + ' ' + AGENT.ln, offer:pub});
   return true;
 }
 let DL = null; try {if (window.claude && window.claude.use) window.claude.use('downloads').then(x => DL = x).catch(() => {})} catch (e) {}
 const framed = (() => {try {return window.top !== window} catch (e) {return true}})();
-const fname = () => 'KP Dashad ' + (OFFER.client || 'client').replace(/[\\/:*?"<>|]+/g, '') + ' ' + fdate(today()) + '.pdf';
+const fname = () => 'KP Dashad ' + (OFFER.client || [...new Set(OFFER.items.map(i => (PJ[i.pid] || {}).short))].join(' ') || 'offer').replace(/[\\/:*?"<>|]+/g, '') + ' ' + fdate(today()) + '.pdf';
 async function buildPdf(){
   const st = $('#kst'); if (st) st.textContent = 'Собираю PDF…';
   try {
@@ -368,24 +376,31 @@ async function download(blob){
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname(); document.body.appendChild(a); a.click(); setTimeout(() => {URL.revokeObjectURL(a.href); a.remove()}, 4000); return true;
 }
 function waText(){
-  const p = plan(), pids = [...new Set(OFFER.items.map(i => i.pid))];
-  const L = ['Здравствуйте' + (OFFER.client ? ', ' + OFFER.client : '') + '!', '', 'Подготовил(а) для вас предложение по ' + (pids.length === 1 ? PJ[pids[0]].name + ' (' + PJ[pids[0]].place + ')' : 'проектам Dashad Group на Северном Кипре') + ':', ''];
-  OFFER.items.forEach(i => {const pr = itemPrice(i); L.push('• ' + (pids.length > 1 ? PJ[i.pid].short + ', ' : '') + i.no + ': ' + i.name + (i.area ? ', ' + String(i.area).replace('.', ',') + ' м²' : '') + (pr ? ': ' + money(pr) : ', цена по запросу'))});
-  if (p.t) {L.push(''); L.push('Итого: ' + money(p.t)); L.push('Первый взнос ' + p.depP + '%: ' + money(p.dep) + (p.m ? ', далее ' + money(p.per) + ' × ' + p.m + ' мес.' : ''))}
+  const p = plan(), pids = p.groups.map(g => g.pid), sq = v => String(v).replace('.', ',');
+  const L = ['Здравствуйте!', '', 'Подготовил(а) для вас предложение по ' + (pids.length === 1 ? PJ[pids[0]].name + ' (' + PJ[pids[0]].place + ')' : 'проектам Dashad Group на Северном Кипре') + ':', ''];
+  OFFER.items.forEach(i => {const pr = itemPrice(i); L.push('• ' + (pids.length > 1 ? PJ[i.pid].short + ', ' : '') + i.no + ': ' + i.name + (i.area ? ', ' + sq(i.area) + ' м²' : '') + (pr ? ': ' + money(pr) : ', цена по запросу'))});
+  p.groups.forEach(g => {
+    const sc = g.sc; if (!sc) return;
+    L.push(''); L.push('💳 ' + (pids.length > 1 ? g.p.short + ' · ' : '') + sc.P.n + ': ' + sc.P.t);
+    if (sc.disc) L.push('Скидка ' + sq(sc.P.disc) + '%: −' + money(sc.disc) + ', к оплате ' + money(sc.net));
+    sc.rows.forEach(r => L.push('▫️ ' + r.l + ' ' + sq(r.pct) + '% (' + r.when + '): ' + (r.cnt > 1 ? r.cnt + ' × ' + money(r.per) : money(r.amt))));
+    if (sc.vat) L.push('НДС ' + sc.vatP + '%: ' + money(sc.vat) + ', оплачивается отдельно');
+    if (sc.rent) L.push('Гарантия аренды ' + sc.rent.pct + '% в год на ' + sc.rent.years + ' г. (≈ ' + money(sc.rent.year) + ' в год)');
+  });
+  if (p.t) {L.push(''); L.push('Итого к оплате: ' + money(p.t))}
   if (OFFER.note) {L.push(''); L.push(OFFER.note)}
-  L.push(''); L.push('PDF с фото и деталями отправляю следующим сообщением.'); L.push(''); L.push(AGENT.fn + ' ' + AGENT.ln + ', ' + AGENT.agency + ' · ' + AGENT.phone);
+  L.push(''); L.push('PDF с фото, планировками, вариантами оплаты и календарём платежей отправляю следующим сообщением.'); L.push(''); L.push(AGENT.fn + ' ' + AGENT.ln + ', ' + AGENT.agency + ' · ' + AGENT.phone);
   return L.join('\n');
 }
-const waLink = () => 'https://wa.me/' + (OFFER.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(waText());
+const waLink = () => 'https://wa.me/?text=' + encodeURIComponent(waText());
 async function doPdf(){if (!(await saveOffer())) return; const b = await buildPdf(); if (b && await download(b)) {await saveOffer('sent'); toast('PDF готов и сохранён в «Мои КП»')}}
 async function doWa(){
   if (!(await saveOffer())) return;
-  if (!OFFER.phone) toast('Номер клиента не указан: WhatsApp откроется без адресата', 3500);
   const b = await buildPdf(); if (!b) return;
   const file = new File([b], fname(), {type:'application/pdf'});
   if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({files:[file]})) {try {await navigator.share({files:[file], text:waText()}); await saveOffer('sent'); return} catch (e) {if (e.name === 'AbortError') return}}
   const ok = await download(b); await saveOffer('sent');
-  showDlg('<h2>Отправка в WhatsApp</h2><p style="color:var(--mut);margin-bottom:18px">' + (ok ? 'PDF скачан. Откройте WhatsApp: текст КП уже вставлен, прикрепите к сообщению скачанный PDF.' : 'Откройте WhatsApp: текст КП уже вставлен.') + '</p><a class="btn wa" href="' + esc(waLink()) + '" target="_blank" rel="noopener">' + ic('wa') + 'Открыть WhatsApp</a>');
+  showDlg('<h2>Отправка в WhatsApp</h2><p style="color:var(--mut);margin-bottom:18px">' + (ok ? 'PDF скачан. Нажмите кнопку ниже, выберите чат клиента в WhatsApp: текст КП с графиком оплаты уже вставлен. Прикрепите скачанный PDF.' : 'Нажмите кнопку ниже и выберите чат клиента в WhatsApp: текст КП уже вставлен.') + '</p><a class="btn wa" href="' + esc(waLink()) + '" target="_blank" rel="noopener">' + ic('wa') + 'Открыть WhatsApp</a>');
 }
 async function preview(){
   syncFields(); if (!OFFER.items.length) {toast('Добавьте хотя бы один юнит в КП'); return}
@@ -408,7 +423,7 @@ const galList = pid => PJ[pid].gallery.map(g => img(g));
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-act],[data-go],[data-add],[data-proj],[data-uf],[data-am],[data-g],[data-gp],[data-sheet],[data-f],[data-cp],[data-rm],[data-open],[data-del]');
+  const t = e.target.closest('[data-act],[data-go],[data-add],[data-proj],[data-uf],[data-am],[data-g],[data-gp],[data-sheet],[data-f],[data-cp],[data-rm],[data-open],[data-del],[data-pl]');
   if (!t) {if (e.target.id === 'reg') closeReg(); if (e.target.id === 'lb') lbClose(); if ($('#side.open') && !e.target.closest('#side')) $('#side').classList.remove('open'); return}
   const d = t.dataset;
   if (d.go !== undefined) {e.preventDefault(); if (location.hash.slice(1) === d.go) route(); else location.hash = d.go; if (!d.go) window.scrollTo(0, 0); return}
@@ -428,6 +443,7 @@ document.addEventListener('click', async e => {
   if (d.cp) {CPF = CPF === d.cp && d.cp !== 'all' ? 'all' : d.cp; syncFields(); refreshUnits(); $('#side') && $('#side').classList.remove('open'); return}
   if (d.f) {FILTER = d.f; syncFields(); refreshUnits(); return}
   if (d.rm !== undefined) {syncFields(); OFFER.items.splice(+d.rm, 1); buildPdf.last = null; saveDraft(); refreshUnits(); refreshBuilder(); return}
+  if (d.pl) {syncFields(); const [pid, k] = d.pl.split(':'); OFFER.plans = OFFER.plans || {}; OFFER.plans[pid] = +k; buildPdf.last = null; saveDraft(); refreshBuilder(); return}
   if (d.open) {const o = OFFERS.find(x => x.id === d.open); if (o) {OFFER = JSON.parse(JSON.stringify(o)); OFFER.items = OFFER.items.filter(i => i.pid && PJ[i.pid]); if (OFFER.dep == null) OFFER.dep = ''; if (OFFER.months == null) OFFER.months = ''; buildPdf.last = null; saveDraft(); location.hash = 'cabinet'} return}
   if (d.del) {const o = OFFERS.find(x => x.id === d.del); if (o && t.dataset.sure) {OFFERS = OFFERS.filter(x => x.id !== d.del); saveAll(); api('deleteOffer', {agentId:AGENT.id, id:d.del}); renderCab('offers'); toast('КП удалено')} else {t.dataset.sure = 1; t.innerHTML = 'Удалить?'; setTimeout(() => {if (t.isConnected) {delete t.dataset.sure; t.innerHTML = ic('trash')}}, 3000)} return}
   switch (d.act) {

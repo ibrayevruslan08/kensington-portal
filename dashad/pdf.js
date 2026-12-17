@@ -55,6 +55,45 @@ function brand(ctx, x, y, light, sc = 1){
   text(ctx, 'DASHAD GROUP', x, y, {s:40 * sc, f:SERIF, w:800, c:light ? '#fff' : C.tealD});
 }
 
+
+/* график оплаты по плану застройщика: этапы, суммы, помесячный календарь */
+const MONS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONF = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+const addM = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+const ym = d => MONS[d.getMonth()] + ' ' + d.getFullYear();
+function schedule(p, idx, base, start = new Date()){
+  const plans = p && p.plans || []; const P = plans[idx] || plans[0]; if (!P) return null;
+  const disc = base * (P.disc || 0) / 100, net = base - disc, vat = net * (p.vat || 0) / 100;
+  const s0 = new Date(start.getFullYear(), start.getMonth(), 1);
+  let keysN = 0, keysS = '';
+  if (p.keys) {const [Y, Mo] = p.keys.split('-').map(Number); keysN = Math.max(2, (Y - s0.getFullYear()) * 12 + (Mo - 1 - s0.getMonth())); keysS = MONF[Mo - 1] + ' ' + Y}
+  const rows = [], cal = [];
+  P.st.forEach(([l, pct, kind, n]) => {
+    const amt = net * pct / 100; let from = 0, cnt = 1, when = '';
+    if (kind === 'now') when = pct === 100 ? 'при подписании договора' : 'при бронировании';
+    else if (kind === 'm') {from = n; when = 'в течение ' + n + ' мес.'}
+    else if (kind === 'until') {from = 2; cnt = Math.max(1, keysN - 1); when = ym(addM(s0, from)) + ' – ' + ym(addM(s0, keysN))}
+    else if (kind === 'after') {from = keysN + 1; cnt = n; when = ym(addM(s0, from)) + ' – ' + ym(addM(s0, from + n - 1))}
+    else if (kind === 'monthly') {from = 2; cnt = n; when = ym(addM(s0, from)) + ' – ' + ym(addM(s0, from + n - 1))}
+    rows.push({l, pct, amt, cnt, per:amt / cnt, when, from, kind});
+    for (let k = 0; k < cnt; k++) cal.push({i:from + k, amt:amt / cnt, l});
+  });
+  const by = new Map(); cal.forEach(c => {const e = by.get(c.i) || {i:c.i, d:addM(s0, c.i), amt:0, l:[]}; e.amt += c.amt; if (!e.l.includes(c.l)) e.l.push(c.l); by.set(c.i, e)});
+  let cum = 0; const months = [...by.values()].sort((a, b) => a.i - b.i).map(e => {cum += e.amt; return {...e, cum, cumP:net ? cum / net * 100 : 0}});
+  const first = months.filter(m => m.i <= 1).reduce((a, m) => a + m.amt, 0);
+  return {P, idx:plans.indexOf(P), base, disc, net, vat, vatP:p.vat || 0, rows, months, first, keysN, keysS, rent:P.rent ? {pct:P.rent[0], years:P.rent[1], year:net * P.rent[0] / 100} : null};
+}
+const SEG = ['#E8622A', '#F39A5B', '#222326', '#A06E46', '#9C9690'];
+function bar(ctx, x, y, w, h, rows){
+  let cx = x; const tot = rows.reduce((a, r) => a + r.pct, 0) || 1;
+  ctx.save(); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, h / 2); else ctx.rect(x, y, w, h); ctx.clip();
+  rows.forEach((r, i) => {const sw = w * r.pct / tot; ctx.fillStyle = SEG[i % SEG.length]; ctx.fillRect(cx, y, sw + 1, h); if (i) {ctx.fillStyle = '#fff'; ctx.fillRect(cx - 1, y, 2, h)} cx += sw});
+  ctx.restore();
+}
+const plural = (n, a, b, c) => {n = Math.abs(n) % 100; const d = n % 10; return n > 10 && n < 20 ? c : d > 1 && d < 5 ? b : d === 1 ? a : c};
+const fitS = (ctx, s, w, sz) => {for (; sz > 18; sz -= 2) {font(ctx, 800, sz, SERIF); if (ctx.measureText(String(s)).width <= w) break} return sz};
+const pmLine = r => r.cnt > 1 ? money(r.per) + ' × ' + r.cnt : money(r.amt);
+
 async function pages(OFFER, AGENT, D, UK, P){
   await fonts(); if (!brand.d) {brand.d = await load('img/logo.png'); brand.w = await load('img/logo-white.png')}
   const PJ = Object.fromEntries(D.projects.map(p => [p.id, p]));
@@ -66,8 +105,6 @@ async function pages(OFFER, AGENT, D, UK, P){
   const names = new Set([first ? first.u.img : projs[0] ? projs[0].hero : 'sel-hero', ...items.map(i => i.u.img), ...items.map(i => i.u.sheet ? i.u.sheet.replace(/\.jpg$/, '') : ''), ...projs.map(wide), projs[0] ? projs[0].hero : 'sel-hero', 'sel-hero', 'tex-marble-light', 'tex-marble-dark', 'tex-wood']);
   const im = {};
   await Promise.all([...names].filter(Boolean).map(async n => {im[n] = await load(src(n))}));
-  const depFor = p => OFFER.dep !== '' && OFFER.dep != null ? num(OFFER.dep) : p.plan.dep;
-  const mFor = p => Math.max(0, Math.round(OFFER.months !== '' && OFFER.months != null ? num(OFFER.months) : p.plan.months));
 
   /* 1. cover */
   {
@@ -96,42 +133,120 @@ async function pages(OFFER, AGENT, D, UK, P){
   }
 
   /* 2. one page per unit (+ the developer's unit sheet when there is one) */
+  const pidx = pid => Math.max(0, num((OFFER.plans || {})[pid]));
   items.forEach((it, idx) => {
     const u = it.u, p = it.p, [c, ctx] = canvas(); out.push(c);
-    ctx.save(); poly(ctx, [[0, 0], [W, 0], [W, 640], [0, 720]]); ctx.clip(); {const ph = im[u.img]; if (ph && ph.width / ph.height < 1.1) {ctx.fillStyle = C.mist; ctx.fillRect(0, 0, W, 720); contain(ctx, ph, 0, 30, W, 600)} else cover(ctx, ph, 0, 0, W, 720)} ctx.restore();
-    ctx.fillStyle = C.teal; ctx.fillRect(M, 640, 560, 70); text(ctx, 'ОБЪЕКТ ' + (idx + 1) + ' ИЗ ' + items.length + ' · ' + p.short.toUpperCase(), M + 28, 685, {s:17, w:600, c:'#fff', ls:4, max:510});
-    let y = 800; const h = wrap(ctx, u.name || it.name, M, y, W - 2 * M, 62, {s:50, f:SERIF, c:C.tealD, lines:2}); y += h - 20;
-    text(ctx, p.place, M, y + 20, {s:20, w:500, c:C.mut}); y += 50;
+    ctx.save(); poly(ctx, [[0, 0], [W, 0], [W, 560], [0, 620]]); ctx.clip(); {const ph = im[u.img]; if (ph && ph.width / ph.height < 1.1) {ctx.fillStyle = C.mist; ctx.fillRect(0, 0, W, 620); contain(ctx, ph, 0, 30, W, 520)} else cover(ctx, ph, 0, 0, W, 620)} ctx.restore();
+    ctx.fillStyle = C.teal; ctx.fillRect(M, 548, 600, 72); text(ctx, 'ОБЪЕКТ ' + (idx + 1) + ' ИЗ ' + items.length + ' · ' + p.short.toUpperCase(), M + 28, 594, {s:19, w:700, c:'#fff', ls:4, max:550});
+    let y = 712; const h = wrap(ctx, u.name || it.name, M, y, W - 2 * M, 64, {s:54, f:SERIF, c:C.tealD, lines:2}); y += h - 18;
+    text(ctx, p.name + ' · ' + p.place, M, y + 20, {s:23, w:500, c:C.mut, max:W - 2 * M}); y += 52;
     const ar = num(it.area) || u.total || u.int;
-    const specs = [['Юнит', it.no], ['Тип', CATN[u.cat] || '—'], ['Площадь', ar ? sq(ar) : 'уточняется'], u.block ? ['Блок', /^[A-Z]$/.test(u.block) ? u.block : u.block.replace('Блок ', '').replace('Участок ', '')] : null, u.floor ? ['Этаж', u.floor] : null].filter(Boolean);
-    if (specs[3] && /Участок/.test(u.block)) specs[3][0] = 'Участок';
+    const specs = [['Юнит', it.no], ['Тип', CATN[u.cat] || '—'], ['Площадь', ar ? sq(ar) : 'уточняется'], u.block ? ['Блок', /^[A-Z]$/.test(u.block) ? u.block : u.block.replace('Блок ', '')] : null, u.floor ? ['Этаж', u.floor] : null, !u.floor && p.status ? ['Статус', /Сдан|готов/i.test(p.status) ? 'Готов' : 'Строится'] : null].filter(Boolean);
     const cw = (W - 2 * M) / specs.length;
-    ctx.fillStyle = C.line; ctx.fillRect(M, y, W - 2 * M, 1); ctx.fillRect(M, y + 120, W - 2 * M, 1);
-    specs.forEach(([k, v], i) => {const x = M + i * cw; if (i) {ctx.fillStyle = C.line; ctx.fillRect(x, y + 22, 1, 76)} text(ctx, k.toUpperCase(), x + (i ? 24 : 0), y + 48, {s:15, w:600, c:C.mut, ls:3}); text(ctx, v, x + (i ? 24 : 0), y + 92, {s:28, f:SERIF, c:C.ink, max:cw - 34})});
-    y += 120;
+    ctx.fillStyle = C.line; ctx.fillRect(M, y, W - 2 * M, 1); ctx.fillRect(M, y + 124, W - 2 * M, 1);
+    specs.forEach(([k, v], i) => {const x = M + i * cw; if (i) {ctx.fillStyle = C.line; ctx.fillRect(x, y + 24, 1, 76)} text(ctx, k.toUpperCase(), x + (i ? 24 : 0), y + 48, {s:16, w:700, c:C.mut, ls:3}); text(ctx, v, x + (i ? 24 : 0), y + 96, {s:fitS(ctx, v, cw - 34, 32), f:SERIF, c:C.ink, max:cw - 34})});
+    y += 124;
     const parts = [['Внутри', u.int], ['Терраса', u.ext], ['Крыша', u.roof], ['Бассейн', u.pool], ['Участок', u.plot]].filter(x => x[1]);
-    if (parts.length > 1) {let x = M; parts.forEach(([k, v]) => {x += text(ctx, k + ' ', x, y + 42, {s:18, w:500, c:C.mut}); x += text(ctx, sq(v), x, y + 42, {s:18, w:700, c:C.ink}) + 34}); y += 64} else y += 20;
-    y += 50;
-    const pr = num(it.price), full = num(it.full);
-    text(ctx, 'СТОИМОСТЬ', M, y, {s:16, w:600, c:C.teal, ls:4}); text(ctx, pr ? money(pr) : 'По запросу', M, y + 70, {s:64, f:SERIF, c:C.teal, max:500});
-    if (full > pr && pr) {const w = text(ctx, money(full), M, y + 116, {s:26, f:SERIF, c:C.mut}); ctx.fillStyle = C.mut; ctx.fillRect(M, y + 107, w, 2); text(ctx, 'скидка ' + money(full - pr), M + w + 18, y + 114, {s:18, w:600, c:C.teal})}
-    // payment example
-    const dp = depFor(p), m = mFor(p), fee = p.plan.fee || 0;
-    const px = 650, pw = W - M - px, rows = [];
-    if (pr) {const dv = pr * dp / 100, rest = pr - dv; if (fee) rows.push(['Бронь', money(fee)]); rows.push(['Первый взнос ' + dp + '%', money(dv)]); rows.push(['Остаток', money(rest)]); if (m) rows.push(['Ежемесячно × ' + m, money(rest / m)])}
-    else rows.push(['Первый взнос', dp + '%'], ['Рассрочка', m ? m + ' мес.' : 'по договорённости']);
-    ctx.fillStyle = C.mist; ctx.fillRect(px, y - 40, pw, 70 + rows.length * 58); marble(ctx, im['tex-marble-light'], px, y - 40, pw, 70 + rows.length * 58, .45); wood(ctx, im['tex-wood'], px, y - 40, 6, 70 + rows.length * 58);
-    text(ctx, 'ПРИМЕР ОПЛАТЫ', px + 34, y + 4, {s:15, w:600, c:C.teal, ls:4});
-    rows.forEach(([k, v], i) => {const yy = y + 62 + i * 58; text(ctx, k, px + 34, yy, {s:20, w:500, c:C.mut}); text(ctx, v, px + pw - 34, yy, {s:25, f:SERIF, a:'right', c:C.ink}); if (i < rows.length - 1) {ctx.fillStyle = C.line; ctx.fillRect(px + 34, yy + 20, pw - 68, 1)}});
-    y += Math.max(170, 40 + rows.length * 58) + 40;
-    text(ctx, 'УСЛОВИЯ ОПЛАТЫ', M, y, {s:16, w:600, c:C.teal, ls:4}); y += 44;
-    y += wrap(ctx, p.plan.text, M, y, W - 2 * M, 34, {s:21, w:500, c:C.ink, lines:3}) + 24;
-    if (u.tour && y < HH - 200) {const bw = 420, bh = 76, by = y; ctx.fillStyle = C.teal; ctx.fillRect(M, by, bw, bh); text(ctx, 'ОТКРЫТЬ ТУР 360°', M + bw / 2, by + 48, {s:20, w:700, c:'#fff', a:'center', ls:3}); links.push({pg:out.length - 1, x:M, y:by, w:bw, h:bh, url:u.tour}); y += bh + 40}
-    if (idx === 0 && OFFER.note && y < HH - 140) {ctx.fillStyle = C.teal; ctx.fillRect(M, y, 4, 70); wrap(ctx, OFFER.note, M + 30, y + 28, W - 2 * M - 30, 34, {s:22, f:SERIF, i:1, c:C.tealD, lines:Math.max(1, Math.floor((HH - 110 - y) / 34))})}
+    if (parts.length > 1) {let x = M; parts.forEach(([k, v]) => {x += text(ctx, k + ' ', x, y + 46, {s:21, w:500, c:C.mut}); x += text(ctx, sq(v), x, y + 46, {s:21, w:700, c:C.ink}) + 40}); y += 72} else y += 24;
+    y += 54;
+    const pr = num(it.price), full = num(it.full), sc = pr ? schedule(p, pidx(p.id), pr) : null;
+    // price + key numbers
+    text(ctx, 'СТОИМОСТЬ', M, y, {s:17, w:700, c:C.teal, ls:4});
+    text(ctx, pr ? money(pr) : 'По запросу', M, y + 84, {s:80, f:SERIF, c:C.tealD, max:560});
+    let ly = y + 132;
+    if (full > pr && pr) {const w = text(ctx, money(full), M, ly, {s:26, f:SERIF, c:C.mut}); ctx.fillStyle = C.mut; ctx.fillRect(M, ly - 9, w, 2); text(ctx, 'скидка агента ' + money(full - pr), M + w + 18, ly - 2, {s:19, w:600, c:C.teal}); ly += 42}
+    if (sc && sc.vat) {text(ctx, '+ НДС ' + sc.vatP + '%: ' + money(sc.vat) + ', оплачивается отдельно', M, ly, {s:19, w:500, c:C.mut}); ly += 36}
+    if (sc) {
+      const px = 660, pw = W - M - px, mo = sc.rows.filter(r => r.cnt > 1), bh = 214;
+      ctx.fillStyle = C.mist; ctx.fillRect(px, y - 46, pw, bh); marble(ctx, im['tex-marble-light'], px, y - 46, pw, bh, .4); wood(ctx, im['tex-wood'], px, y - 46, 7, bh);
+      if (sc.disc) {text(ctx, 'ПО ' + sc.P.n.toUpperCase().replace('ПЛАН', 'ПЛАНУ') + ' · СКИДКА ' + String(sc.P.disc).replace('.', ',') + '%', px + 36, y, {s:15, w:700, c:C.teal, ls:3, max:pw - 60}); text(ctx, money(sc.net), px + 36, y + 62, {s:52, f:SERIF, c:C.teal, max:pw - 60}); text(ctx, 'экономия ' + money(sc.disc), px + 36, y + 104, {s:19, w:600, c:C.ok || '#1D7A4F'})}
+      else {text(ctx, 'СРАЗУ · В ПЕРВЫЙ МЕСЯЦ', px + 36, y, {s:15, w:700, c:C.teal, ls:3}); text(ctx, money(sc.first), px + 36, y + 62, {s:52, f:SERIF, c:C.tealD, max:pw - 60}); text(ctx, Math.round(sc.first / sc.net * 100) + '% стоимости · ' + sc.P.n, px + 36, y + 104, {s:19, w:600, c:C.mut})}
+      if (mo.length) text(ctx, 'затем ' + money(mo[0].per) + ' в месяц' + (mo[0].kind === 'until' ? ' до ключей' : ''), px + 36, y + 146, {s:21, w:700, c:C.tealD, max:pw - 60});
+      else if (sc.rent) text(ctx, 'аренда ' + sc.rent.pct + '% в год · ' + sc.rent.years + ' ' + plural(sc.rent.years, 'год', 'года', 'лет'), px + 36, y + 146, {s:21, w:700, c:C.tealD, max:pw - 60});
+      ly = Math.max(ly, y - 46 + bh);
+    }
+    y = ly + 56;
+    // payment schedule, step by step
+    if (sc) {
+      text(ctx, 'ГРАФИК ОПЛАТЫ · ' + sc.P.n.toUpperCase() + (sc.keysS ? ' · КЛЮЧИ: ' + sc.keysS.toUpperCase() : ''), M, y, {s:17, w:700, c:C.teal, ls:4, max:W - 2 * M}); y += 28;
+      bar(ctx, M, y, W - 2 * M, 22, sc.rows); y += 22;
+      const n = sc.rows.length, colw = (W - 2 * M) / n;
+      sc.rows.forEach((r, i) => {
+        const x = M + i * colw, col = SEG[i % SEG.length];
+        ctx.fillStyle = col; ctx.fillRect(x, y + 18, 3, 150);
+        text(ctx, String(r.pct).replace('.', ',') + '%', x + 18, y + 62, {s:40, f:SERIF, c:col === '#9C9690' ? C.mut : col});
+        text(ctx, r.l, x + 18, y + 94, {s:19, w:700, c:C.ink, max:colw - 30});
+        text(ctx, pmLine(r), x + 18, y + 132, {s:n > 3 ? 25 : 30, f:SERIF, c:C.tealD, max:colw - 30});
+        text(ctx, r.when, x + 18, y + 162, {s:16, w:500, c:C.mut, max:colw - 30});
+      });
+      y += 222;
+    }
+    // perks
+    const perks = [];
+    if (sc && sc.rent) perks.push('Гарантия аренды ' + sc.rent.pct + '% в год на ' + sc.rent.years + ' ' + plural(sc.rent.years, 'год', 'года', 'лет') + ' ≈ ' + money(sc.rent.year) + ' в год');
+    if (p.plans && p.plans.length > 1) perks.push('Ещё ' + (p.plans.length - 1) + ' ' + plural(p.plans.length - 1, 'вариант', 'варианта', 'вариантов') + ' оплаты — на странице «Варианты оплаты»');
+    perks.forEach(t => {if (y > HH - 150) return; ctx.fillStyle = C.teal; ctx.fillRect(M, y - 20, 4, 30); text(ctx, t, M + 22, y + 2, {s:21, w:600, c:C.tealD, max:W - 2 * M - 22}); y += 46});
+    if (idx === 0 && OFFER.note && y < HH - 140) {y += 10; ctx.fillStyle = C.teal; ctx.fillRect(M, y, 4, 70); wrap(ctx, OFFER.note, M + 30, y + 28, W - 2 * M - 30, 36, {s:24, f:SERIF, i:1, c:C.tealD, lines:Math.max(1, Math.floor((HH - 110 - y) / 36))})}
     if (u.sheet && im[u.sheet.replace(/\.jpg$/, '')]) {
       const [c2, x2] = canvas(); out.push(c2);
-      text(x2, 'ЛИСТ ЮНИТА ' + it.no + ' ОТ ЗАСТРОЙЩИКА', M, 92, {s:16, w:600, c:C.teal, ls:4});
+      text(x2, 'ЛИСТ ЮНИТА ' + it.no + ' ОТ ЗАСТРОЙЩИКА', M, 92, {s:17, w:700, c:C.teal, ls:4});
       contain(x2, im[u.sheet.replace(/\.jpg$/, '')], M - 30, 120, W - 2 * (M - 30), HH - 200);
+    }
+  });
+
+  /* 2b. payment options + monthly calendar per project */
+  projs.forEach(p => {
+    const base = items.filter(i => i.pid === p.id).reduce((a, i) => a + num(i.price), 0);
+    if (!base || !p.plans || !p.plans.length) return;
+    const sel = pidx(p.id), units = items.filter(i => i.pid === p.id).map(i => i.no).join(', ');
+    if (p.plans.length > 1) {
+      const [c, ctx] = canvas(); out.push(c);
+      marble(ctx, im['tex-marble-light'], 0, 0, W, 330, .35); wood(ctx, im['tex-wood'], 0, 330, W, 10);
+      text(ctx, 'ВАРИАНТЫ ОПЛАТЫ · ' + p.name.toUpperCase(), M, 120, {s:17, w:700, c:C.teal, ls:4, max:W - 2 * M});
+      text(ctx, 'Выберите удобный план', M, 196, {s:56, f:SERIF, c:C.tealD, max:W - 2 * M});
+      text(ctx, (units.includes(',') ? 'Объекты ' : 'Объект ') + units + ' · стоимость ' + money(base) + (p.vat ? ' · НДС ' + p.vat + '% отдельно' : ''), M, 252, {s:22, w:500, c:C.mut, max:W - 2 * M});
+      let y = 390; const ch = Math.min(250, (HH - 140 - y) / p.plans.length - 22);
+      p.plans.forEach((P, k) => {
+        const sc = schedule(p, k, base), on = k === sel, x = M, w = W - 2 * M;
+        ctx.fillStyle = on ? '#FFF6F0' : '#fff'; ctx.fillRect(x, y, w, ch); ctx.strokeStyle = on ? C.teal : C.line; ctx.lineWidth = on ? 4 : 2; ctx.strokeRect(x, y, w, ch);
+        text(ctx, P.n.toUpperCase(), x + 36, y + 52, {s:30, f:SERIF, c:on ? C.teal : C.tealD});
+        if (on) {ctx.fillStyle = C.teal; ctx.fillRect(x + w - 210, y, 210, 44); text(ctx, 'В ЭТОМ КП', x + w - 105, y + 30, {s:16, w:700, c:'#fff', a:'center', ls:3})}
+        text(ctx, P.t, x + 36, y + 90, {s:20, w:500, c:C.mut, max:w - 300});
+        bar(ctx, x + 36, y + 112, w - 72, 16, sc.rows);
+        const cols = [['К оплате', money(sc.net) + (sc.disc ? '' : '')], ['Сразу (1-й месяц)', money(sc.first)]];
+        const mo = sc.rows.filter(r => r.cnt > 1);
+        cols.push(mo.length ? ['Ежемесячно', mo.map(r => money(r.per)).join(' / ')] : ['Рассрочка', 'нет']);
+        cols.push(sc.disc ? ['Скидка', '− ' + money(sc.disc)] : sc.rent ? ['Аренда', sc.rent.pct + '% × ' + sc.rent.years + ' г.'] : ['Скидка', '—']);
+        const cw2 = (w - 72) / 4;
+        cols.forEach(([k2, v], j) => {const cx = x + 36 + j * cw2; text(ctx, k2.toUpperCase(), cx, y + 168, {s:14, w:700, c:C.mut, ls:2}); text(ctx, v, cx, y + 208, {s:j ? 26 : 30, f:SERIF, c:j === 0 ? C.teal : C.tealD, max:cw2 - 14})});
+        y += ch + 22;
+      });
+    }
+    const sc = schedule(p, sel, base);
+    if (sc.months.length > 2) {
+      const [c, ctx] = canvas(); out.push(c);
+      marble(ctx, im['tex-marble-dark'], 0, 0, W, 330, .35, 'rgba(24,25,27,'); wood(ctx, im['tex-wood'], 0, 330, W, 10);
+      text(ctx, 'КАЛЕНДАРЬ ПЛАТЕЖЕЙ · ' + p.short.toUpperCase() + ' · ' + sc.P.n.toUpperCase(), M, 120, {s:17, w:700, c:C.aqua, ls:4, max:W - 2 * M});
+      text(ctx, 'Сколько и когда платить', M, 196, {s:54, f:SERIF, c:'#fff', max:W - 2 * M});
+      text(ctx, 'К оплате ' + money(sc.net) + (sc.vat ? ' + НДС ' + money(sc.vat) : '') + (sc.keysS ? ' · ключи: ' + sc.keysS : ''), M, 252, {s:22, w:500, c:'#E9D8CC', max:W - 2 * M});
+      const ms = sc.months, two = ms.length > 24, per = two ? Math.ceil(ms.length / 2) : ms.length;
+      const top = 400, rh = Math.min(56, Math.floor((HH - 150 - top) / per)), colW = two ? (W - 2 * M - 50) / 2 : W - 2 * M;
+      const fs = rh >= 50 ? 23 : 20;
+      [0, 1].slice(0, two ? 2 : 1).forEach(ci => {
+        const x0 = M + ci * (colW + 50);
+        text(ctx, 'МЕСЯЦ', x0, top - 22, {s:14, w:700, c:C.mut, ls:2}); text(ctx, 'ПЛАТЁЖ', x0 + colW * (two ? .58 : .74), top - 22, {s:14, w:700, c:C.mut, ls:2, a:'right'}); text(ctx, 'ОПЛАЧЕНО', x0 + colW, top - 22, {s:14, w:700, c:C.mut, ls:2, a:'right'});
+        ms.slice(ci * per, ci * per + per).forEach((m, r) => {
+          const yy = top + r * rh; if (r % 2 === 0) {ctx.fillStyle = C.mist; ctx.fillRect(x0 - 12, yy, colW + 24, rh)}
+          const li = sc.rows.findIndex(rw => rw.l === m.l[0]); ctx.fillStyle = SEG[Math.max(0, li) % SEG.length]; ctx.fillRect(x0 - 12, yy, 5, rh);
+          const mm = m.i === 0 ? 'сейчас' : MONS[m.d.getMonth()] + ' ' + m.d.getFullYear();
+          text(ctx, mm, x0 + 8, yy + rh * .64, {s:fs, w:600, c:C.ink});
+          if (!two) text(ctx, m.l.join(' + '), x0 + 230, yy + rh * .64, {s:fs - 3, w:500, c:C.mut, max:colW * .74 - 430});
+          text(ctx, money(m.amt), x0 + colW * (two ? .58 : .74), yy + rh * .64, {s:fs + 1, f:SERIF, c:C.tealD, a:'right'});
+          text(ctx, Math.round(m.cumP) + '%', x0 + colW, yy + rh * .64, {s:fs - 2, w:600, c:C.mut, a:'right'});
+        });
+      });
+      let ly = top + per * rh + 40; let lx = M;
+      sc.rows.forEach((r, i) => {if (ly > HH - 80) return; ctx.fillStyle = SEG[i % SEG.length]; ctx.fillRect(lx, ly - 14, 16, 16); lx += 26 + text(ctx, r.l, lx + 26, ly, {s:17, w:500, c:C.mut}) + 30});
     }
   });
 
@@ -205,5 +320,5 @@ function pdf(canvases, links = []){
   push(xr + 'trailer\n<< /Size ' + id + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
   return new Blob(parts, {type:'application/pdf'});
 }
-window.KIPDF = {pages, pdf};
+window.KIPDF = {pages, pdf, schedule};
 }
