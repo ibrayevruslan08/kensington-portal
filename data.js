@@ -30,9 +30,9 @@ window.CC = {
 
   /* Costs on top of the price (Northern Cyprus purchase costs; K-Islands connection and maintenance deposit from its owner-costs sheet). */
   extras: [
-    {id:'vat', n:'НДС (VAT)', pct:5, when:'при сдаче объекта'},
+    {id:'vat', n:'НДС (VAT)', pct:5, when:'до передачи ключей'},
     {id:'stamp', n:'Гербовый сбор (stamp duty)', pct:0.5, when:'в течение 21 дня после подписания договора'},
-    {id:'title', n:'Переоформление титула (title deed)', pct:3, pct2:6, when:'при переоформлении титула на покупателя'},
+    {id:'title', n:'Переоформление титула (title deed)', pct:4, pct2:5.5, until:'05.01.2027', when:'при переоформлении титула, по ставке на эту дату'},
     {id:'conn', n:'Подключение электричества, воды и связи', gbp:3900, when:'при сдаче объекта', only:['ki']},
     {id:'mdep', n:'Депозит на обслуживание', gbp:1000, when:'при сдаче объекта', only:['ki']},
     {id:'lawyer', n:'Юрист', gbp:2000, when:'до подписания договора'}
