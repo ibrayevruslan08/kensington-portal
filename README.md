@@ -1,10 +1,9 @@
 # Kensington Cyprus · портал агента
 
-Статический сайт для агентов застройщика Kensington Cyprus: 4 проекта (K-Islands, Thalassa Beach Resort & Spa, Karpasia Elit, K Villas), юниты и цены из прайс-листов, регистрация агента, конструктор КП с PDF и отправкой в WhatsApp, личный кабинет.
+Статический сайт (GitHub Pages) для агентов застройщика Kensington Cyprus (Северный Кипр): K-Islands Luxury Resort (Татлысу), Thalassa Beach Resort & Spa (Бафра), Karpasia Elit и K Villas (Эсентепе). Регистрация и вход агента с любого устройства, подбор юнитов, листы юнитов с планировкой, калькулятор рассрочки и расходов покупателя, КП в PDF (с логотипом Kensington или под брендом агентства), оформленный текст для WhatsApp. Админка менеджера: агенты с телефонами и почтой, все КП, статусы «Свободен / Резерв / Продан», сброс пароля, блокировка. Пять языков: русский, английский, турецкий, польский, немецкий. Стиль «Лагуна»: белый, бирюзовый и морская волна, Playfair Display + Montserrat.
 
-- `index.html`, `style.css`, `app.js`: сайт и кабинет агента
-- `pdf.js`: сборка PDF коммерческого предложения в браузере
-- `data.js`: проекты, юниты и цены (генерируется `build/build_data.py`)
-- `backend/`: Google Apps Script для хранения регистраций и КП в Google Таблице, инструкция в `backend/SETUP.md`
-
-Сайт публикуется через GitHub Pages из ветки `main`.
+- `data.js` собирается скриптом `build/build_data.py` из `build/data.tpl.js` (тексты, планы оплаты, расходы) и `build/units.json` (юниты из прайс-листов; их делает `build/make_units.py`).
+- `app.js` — интерфейс, `pdf.js` — КП на canvas, `style.css` — стили, `i18n.js` + `i18n/dict.js` — переводы.
+- `backend/` — сервер на Google Таблице и Apps Script (аккаунты агентов, КП, статусы юнитов, админка). Инструкция: `backend/SETUP.md`.
+- `tests/` — проверки на Playwright с локальной копией сервера (`tests/mock/server.js`).
+- `dashad/` — перенаправление старой ссылки на портал Dashad.

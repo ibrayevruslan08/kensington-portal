@@ -1,1351 +1,223 @@
-/* Kensington Cyprus agent portal data, built by build/build_data.py from the price lists and catalogs on the agents Drive (December 2026).
-   api: paste the Google Apps Script web-app URL (backend/SETUP.md); empty = data stays in the agent's browser. */
-window.KI = {
- "api": "",
- "company": {
-  "name": "Kensington Cyprus",
-  "site": "https://www.kensingtoncyprus.com",
-  "drive": "https://drive.google.com/drive/folders/1i8Nk9hJa-LOT5Ljmv5CgI2DCmjGT_NrL"
- },
- "projects": [
+/* Kensington Cyprus · agent portal data. Units come from the developer's price lists (build/make_units.py → build_data.py); texts are edited here. */
+window.CC = {
+  updated: '2026-12-01',
+  /* Google Apps Script web-app URL (see backend/SETUP.md). */
+  api: 'https://script.google.com/macros/s/AKfycbyXyBhW8Lmxlspqw-SC-IsnPVkZizTdC1RTFDKAki3AUMc_qQcHWkfu9VaYn9WHSnOQ/exec',
+  company: {
+    name: 'Kensington Cyprus',
+    tag: 'Застройщик Северного Кипра · K-Islands, Thalassa, Karpasia Elit, K Villas',
+    phones: [],
+    emails: [],
+    address: 'Северный Кипр',
+    site: 'https://www.kensingtoncyprus.com',
+    drive: 'https://drive.google.com/drive/folders/1i8Nk9hJa-LOT5Ljmv5CgI2DCmjGT_NrL'
+  },
+
+  /* Payment presets. Sources: K-Islands unit sheets and price list (Oct 2026), Thalassa price list (Dec 2026), Karpasia Elit presentation.
+     The K Villas price list shows no plan. */
+  plans: [
+    {id:'ki', n:'50% + 24 месяца', t:'Бронь £5 000 (на 1 месяц) · 50% за вычетом брони при подписании договора · 50% беспроцентно 24 месяца · при сдаче 5% НДС, подключения и обслуживание',
+     p:{dep:5000, down:50, downN:1, downIn:1, n:24, every:1, keys:0, after:0}},
+    {id:'th', n:'60% + 12 месяцев', t:'60% первый взнос · 40% равными платежами 12 месяцев',
+     p:{dep:0, down:60, downN:1, downIn:0, n:12, every:1, keys:0, after:0}},
+    {id:'ka', n:'60% + 18 месяцев', t:'Депозит £5 000 · 60% первый взнос · 40% беспроцентно 18 месяцев',
+     p:{dep:5000, down:60, downN:1, downIn:1, n:18, every:1, keys:0, after:0}},
+    {id:'cash', n:'100% оплата', t:'Депозит £5 000, остаток в течение 4 недель',
+     p:{dep:5000, down:100, downIn:1, n:0, every:1, keys:0, after:0}},
+    {id:'own', n:'Своя рассрочка', t:'Любой первый взнос, срок и периодичность — после согласования с застройщиком',
+     p:{dep:5000, down:50, downIn:1, n:18, every:1, keys:0, after:0}}
+  ],
+
+  /* Costs on top of the price (Northern Cyprus purchase costs; K-Islands connection and maintenance deposit from its owner-costs sheet). */
+  extras: [
+    {id:'vat', n:'НДС (VAT)', pct:5, when:'при сдаче объекта'},
+    {id:'stamp', n:'Гербовый сбор (stamp duty)', pct:0.5, when:'в течение 21 дня после подписания договора'},
+    {id:'title', n:'Переоформление титула (title deed)', pct:3, pct2:6, when:'при переоформлении титула на покупателя'},
+    {id:'conn', n:'Подключение электричества, воды и связи', gbp:3900, when:'при сдаче объекта', only:['ki']},
+    {id:'mdep', n:'Депозит на обслуживание', gbp:1000, when:'при сдаче объекта', only:['ki']},
+    {id:'lawyer', n:'Юрист', gbp:2000, when:'до подписания договора'}
+  ],
+
+  projects: [
   {
-   "id": "kislands",
-   "name": "K-Islands Luxury Resort",
-   "short": "K-Islands",
-   "place": "Татлысу, Северный Кипр",
-   "tag": "Тропический курорт на первой линии моря",
-   "logo": "logo",
-   "hero": "villa",
-   "thumb": "beach",
-   "status": "Строится · обновления стройки декабрь 2026",
-   "about": "Концепция K-Islands вдохновлена жизнью на тропическом острове. Курортный посёлок на главной дороге Татлысу с панорамными видами на горы и море: студии, апартаменты, пентхаусы, таунхаусы и островные виллы с частными бассейнами у лагун. Три «острова», каждый со своими блоками.",
-   "facts": [
-    [
-     "Первая линия",
-     "песчаная бухта и пляж"
+    id:'ki', name:'K-Islands Luxury Resort', sub:'Тропический курорт у моря', place:'Татлысу', short:'K-Islands',
+    status:'Строится', keys:'', priceDate:'15.10.2026', plans:['ki', 'cash', 'own'],
+    hero:'villa', logo:'kis',
+    lead:'Курортный посёлок на первой линии в Татлысу: студии, апартаменты, пентхаусы и таунхаусы с бассейнами и джакузи, островные виллы у лагун.',
+    about:[
+      'Концепция K-Islands вдохновлена жизнью на тропическом острове. Курортный посёлок на главной дороге Татлысу с панорамными видами на горы и море.',
+      'Три «острова», каждый со своими блоками: студии и апартаменты Garden Residence с садом, студии-пентхаусы и пентхаусы 1+1 со своим бассейном на крыше, таунхаусы 1+1 с джакузи и островные виллы с частными бассейнами у лагун.',
+      'План оплаты: бронь £5 000, 50% при подписании договора, 50% беспроцентно 24 месяца. При сдаче: 5% НДС, подключения £3 900 и депозит на обслуживание £1 000.',
+      'Обслуживание: студия или 1+1 на цокольном этаже £90 в месяц, юнит с бассейном или выходом к лагуне £180, пентхаус без бассейна £130, островная вилла £200 в месяц.'
     ],
-    [
-     "3 острова",
-     "студии, таунхаусы и виллы"
+    facts:[['Первая линия','песчаная бухта и пляж'],['3 острова','студии, таунхаусы и виллы'],['50% + 24 мес.','остаток без процентов'],['от £155 000','студия']],
+    amen:['Бассейны-лагуны и зоны релаксации','Крытый подогреваемый бассейн с солёной водой','Водные виды спорта','Бистро и бар у бассейна','SPA и велнес-центр','Сауна и паровая комната','Фитнес-центр','Платформа для йоги и медитации','K-ISLANDS клуб с лаунж-зонами','Конференц-зал и бизнес-центр','Детский клуб и площадки','Тропический ландшафтный дизайн','Велосипедные дорожки'],
+    inv:[['Курорт под аренду','лагуны, SPA и клуб — то, что ищут арендаторы'],['Свой бассейн','у пентхаусов, таунхаусов и вилл'],['Рассрочка 24 месяца','50% сейчас, 50% без процентов'],['Шоу-хаус','студия A08 с мебелью, можно показать клиенту']],
+    dist:[['Гольф-клуб Korineum, Эсентепе','15 мин'],['Кирения','40 мин'],['Фамагуста','40 мин'],['Никосия','45 мин'],['Аэропорт Эрджан','45 мин'],['Аэропорт Ларнака','75 мин']],
+    gallery:['villa','beach','pool','topdown','beachfront','terrace','spa','corner-th','villa-int','aerial','beachclub','palms'],
+    masterplan:'topdown', masterplan2:'aerial', mapNote:'Вид сверху на курорт. Расположение каждого юнита — на его листе в разделе «Планировки».',
+    folder:'https://drive.google.com/drive/folders/1nyyvchWtii4nngoZpO3dGhn1c0as9XJi',
+    docs:[['Каталог (RU)','https://drive.google.com/file/d/1bM4Au3Y55VdhCJc3kJjxnu7ZaybgSXsB/view'],['Каталог (EN)','https://drive.google.com/file/d/1DjAYW6bvSNlmE3HW26zQb5y667Jxmio9/view'],['Прайс-лист','https://drive.google.com/file/d/1M14AiS59R2XhfIAFl5TO3akcaxQljiYO/view'],['Расходы владельца','https://drive.google.com/file/d/1lmB-hwPODOKD0r-10NbxJgYioBG9CuSc/view'],['Стандарты строительства','https://drive.google.com/file/d/12FzmnwMmwg36XNuda2M5Bq0eaR4gppsN/view'],['Планы блоков и этажей','https://drive.google.com/drive/folders/1iXFsNluv88cMx8pM3V1u3fGgNqzn336D'],['Рендеры','https://drive.google.com/drive/folders/1UQCpaSZ2HFP-WS1QranTsxDExbsz8NZG'],['Видео','https://drive.google.com/drive/folders/15fqcwRUdO30AstnYwFalAKWcd_C9LaGg'],['Ход строительства','https://drive.google.com/drive/folders/1C-JdnVJqNnmDqWKbcS168YtIEhEEgaNK'],['Шоурумы и 3D-туры','https://drive.google.com/drive/folders/17Dna6ZIey2IVVmbM5FcFHfblgcunwSeJ']],
+    types:[
+      {id:'st', name:'Студия', cat:'Студии Garden Residence и студии-пентхаусы', blocks:'Острова 1–3',
+       desc:'Студии 37–43 м² внутри: на цокольном этаже с террасой и садом (Garden Residence) или на первом этаже с террасой на крыше и бассейном (студия-пентхаус).',
+       feat:['37–43 м² внутри','Терраса 6–16 м²','Терраса на крыше до 49 м² у пентхаусов','Тёплый пол в ванной, умный замок, VRF-кондиционирование'],
+       ext:['studio','studio2','terrace','beach'], int:['villa-int'], plans:[]},
+      {id:'ap', name:'Апартаменты', cat:'Апартаменты Garden Residence с садом', blocks:'Блоки G и L',
+       desc:'Апартаменты 1+1 (56,5 м²) и 2+1 (71 м²) на цокольном этаже с террасой 16 м² и выходом в сад.',
+       feat:['56,5–71 м² внутри','Терраса 16 м²','Сад','Рядом лагуны и пляж'],
+       ext:['apt','pool','palms'], int:['villa-int'], plans:[]},
+      {id:'ph', name:'Пентхаус 1+1', cat:'Пентхаусы со своим бассейном на крыше', blocks:'Блоки C и G',
+       desc:'Пентхаус 1+1 на первом этаже: 57 м² внутри, терраса 8 м², терраса на крыше 55 м² и свой бассейн 9 м². Всего 129 м².',
+       feat:['129 м² общая','Терраса на крыше 55 м²','Свой бассейн','Вид на море'],
+       ext:['penthouse','terrace','topdown'], int:['villa-int'], plans:[]},
+      {id:'th', name:'Таунхаус 1+1', cat:'Таунхаусы с джакузи или бассейном на крыше', blocks:'Блоки C, J, K, L',
+       desc:'Двухуровневый таунхаус 1+1: 62–66 м² внутри, терраса 8 м² и терраса на крыше 39–47 м² с джакузи или бассейном.',
+       feat:['117–124 м² общая','Терраса на крыше до 47 м²','Джакузи или бассейн','Угловые варианты'],
+       ext:['townhouse','corner-th','th-int'], int:['th-int'], plans:[]},
+      {id:'vi', name:'Островная вилла 1+1', cat:'Виллы с частным бассейном у лагуны', blocks:'Виллы I и M',
+       desc:'Одноэтажная вилла 1+1 у лагуны: 71–73 м² внутри, терраса 12–16 м² и частный бассейн 25 м².',
+       feat:['85–87 м² общая','Частный бассейн 25 м²','Выход к лагуне','Тропический сад'],
+       ext:['villa','beachfront','beach'], int:['villa-int'], plans:[]}
     ],
-    [
-     "50 / 50",
-     "50% остатка на 24 мес. без %"
-    ],
-    [
-     "45 минут",
-     "до аэропорта Эрджан"
-    ]
-   ],
-   "plan": {
-    "dep": 50,
-    "months": 24,
-    "fee": 5000,
-    "text": "£5 000 бронь (1 месяц) · 50% за вычетом брони при подписании договора · 50% беспроцентно на 24 месяца · при сдаче 5% НДС, подключения и обслуживание"
-   },
-   "amenities": [
-    {
-     "g": "Вода и пляж",
-     "img": "beach",
-     "l": [
-      "Бассейны-лагуны и зоны релаксации",
-      "Крытый подогреваемый бассейн с солёной водой",
-      "Водные виды спорта",
-      "Бистро и бар у бассейна"
-     ]
-    },
-    {
-     "g": "SPA и здоровье",
-     "img": "spa",
-     "l": [
-      "SPA и велнес-центр",
-      "Сауна и паровая комната",
-      "Фитнес-центр",
-      "Платформа для йоги и медитации",
-      "Массажные комнаты",
-      "Витамин-бар"
-     ]
-    },
-    {
-     "g": "Клуб и бизнес",
-     "img": "beachclub",
-     "l": [
-      "K-ISLANDS клуб с лаунж-зонами",
-      "Конференц-зал",
-      "Бизнес-центр",
-      "Бильярд",
-      "Настольный теннис"
-     ]
-    },
-    {
-     "g": "Семья и природа",
-     "img": "aerial",
-     "l": [
-      "Детский клуб и площадки",
-      "Тропический ландшафтный дизайн",
-      "Сады трав и специй",
-      "Прогулочные зоны",
-      "Велосипедные дорожки"
-     ]
-    }
-   ],
-   "location": [
-    [
-     "Гольф-клуб Korineum, Эсентепе",
-     15
-    ],
-    [
-     "Кирения",
-     40
-    ],
-    [
-     "Фамагуста",
-     40
-    ],
-    [
-     "Никосия",
-     45
-    ],
-    [
-     "Аэропорт Эрджан",
-     45
-    ],
-    [
-     "Аэропорт Ларнака",
-     75
-    ]
-   ],
-   "costs": [
-    [
-     "Обслуживание студии / 1+1 без бассейна, цоколь",
-     "£90 в месяц"
-    ],
-    [
-     "С бассейном или выходом к лагуне, 1 этаж",
-     "£180 в месяц"
-    ],
-    [
-     "Пентхаус без бассейна",
-     "£130 в месяц"
-    ],
-    [
-     "Островная вилла с бассейном",
-     "£200 в месяц"
-    ],
-    [
-     "Депозит на обслуживание при сдаче",
-     "£1 000"
-    ],
-    [
-     "Подключение электричества, воды и связи",
-     "£3 900"
-    ],
-    [
-     "Гербовый сбор",
-     "0,5% от цены"
-    ],
-    [
-     "НДС при сдаче",
-     "5%"
-    ],
-    [
-     "Налог на переоформление",
-     "6% при регистрации, 3% при передаче тапу"
-    ]
-   ],
-   "gallery": [
-    "villa",
-    "beach",
-    "pool",
-    "topdown",
-    "beachfront",
-    "terrace",
-    "spa",
-    "corner-th",
-    "villa-int",
-    "aerial"
-   ],
-   "docs": [
-    [
-     "Каталог (RU)",
-     "https://drive.google.com/file/d/1bM4Au3Y55VdhCJc3kJjxnu7ZaybgSXsB/view"
-    ],
-    [
-     "Каталог (EN)",
-     "https://drive.google.com/file/d/1DjAYW6bvSNlmE3HW26zQb5y667Jxmio9/view"
-    ],
-    [
-     "Прайс-лист",
-     "https://drive.google.com/file/d/1M14AiS59R2XhfIAFl5TO3akcaxQljiYO/view"
-    ],
-    [
-     "Расходы владельца",
-     "https://drive.google.com/file/d/1lmB-hwPODOKD0r-10NbxJgYioBG9CuSc/view"
-    ],
-    [
-     "Стандарты строительства",
-     "https://drive.google.com/file/d/12FzmnwMmwg36XNuda2M5Bq0eaR4gppsN/view"
-    ],
-    [
-     "Второе гражданство",
-     "https://drive.google.com/file/d/1t0tPiT4Y7WCfLPVQ1hMRXfo55IjhpwSx/view"
-    ],
-    [
-     "Планы блоков и этажей",
-     "https://drive.google.com/drive/folders/1iXFsNluv88cMx8pM3V1u3fGgNqzn336D"
-    ],
-    [
-     "Рендеры",
-     "https://drive.google.com/drive/folders/1UQCpaSZ2HFP-WS1QranTsxDExbsz8NZG"
-    ],
-    [
-     "Видео",
-     "https://drive.google.com/drive/folders/15fqcwRUdO30AstnYwFalAKWcd_C9LaGg"
-    ],
-    [
-     "Ход строительства",
-     "https://drive.google.com/drive/folders/1C-JdnVJqNnmDqWKbcS168YtIEhEEgaNK"
-    ],
-    [
-     "Шоурумы и 3D-туры",
-     "https://drive.google.com/drive/folders/17Dna6ZIey2IVVmbM5FcFHfblgcunwSeJ"
-    ]
-   ],
-   "priceDate": "2026-10-15",
-   "units": [
-    {
-     "no": "A08",
-     "name": "Студия Type B · Garden Residence (шоу-хаус с мебелью)",
-     "cat": "st",
-     "area": "Остров 1",
-     "block": "A",
-     "floor": "Цоколь",
-     "int": 41,
-     "ext": 16,
-     "total": 57,
-     "price": 176000,
-     "img": "studio",
-     "sheet": "kp/A08.jpg",
-     "link": "https://drive.google.com/file/d/1WDiLTAloBx6cVYBEw_XiypSTS7ScPsp8/view"
-    },
-    {
-     "no": "A12",
-     "name": "Студия-пентхаус Type B · общий бассейн",
-     "cat": "st",
-     "area": "Остров 1",
-     "block": "A",
-     "floor": "1",
-     "int": 41,
-     "ext": 53,
-     "roof": 45,
-     "pool": 24,
-     "total": 96,
-     "price": 223000,
-     "img": "terrace",
-     "sheet": "kp/A12.jpg",
-     "link": "https://drive.google.com/file/d/1JEss6ZL8E_pYMbIbDj4nOMnlDkUq6Dit/view"
-    },
-    {
-     "no": "B01",
-     "name": "Угловая студия Type A",
-     "cat": "st",
-     "area": "Остров 1",
-     "block": "B",
-     "floor": "Цоколь",
-     "int": 41,
-     "ext": 16,
-     "total": 57,
-     "price": 176000,
-     "img": "studio2",
-     "sheet": "kp/B01.jpg",
-     "link": "https://drive.google.com/file/d/1N7eTaO40NjvJqBZLYZ-sSI1qqXj4e_BU/view"
-    },
-    {
-     "no": "B15",
-     "name": "Студия-пентхаус Type C с бассейном",
-     "cat": "st",
-     "area": "Остров 1",
-     "block": "B",
-     "floor": "1",
-     "int": 43,
-     "ext": 55,
-     "roof": 49,
-     "pool": 18,
-     "total": 116,
-     "price": 223000,
-     "img": "terrace",
-     "sheet": "kp/B15.jpg",
-     "link": "https://drive.google.com/file/d/1mEKVdzHqf_4u9Q1Llw8DSJVUT1LVSpqg/view"
-    },
-    {
-     "no": "C12",
-     "name": "Таунхаус с бассейном",
-     "cat": "1",
-     "area": "Остров 1",
-     "block": "C",
-     "floor": "1",
-     "int": 66,
-     "ext": 47,
-     "roof": 39,
-     "pool": 11,
-     "total": 124,
-     "price": 290000,
-     "img": "th-int",
-     "sheet": "kp/C12.jpg",
-     "link": "https://drive.google.com/file/d/1bJEihhpcuuII3wgQ9mAOkWXgAjWC0cwX/view"
-    },
-    {
-     "no": "C14",
-     "name": "Пентхаус 1+1 с бассейном",
-     "cat": "1",
-     "area": "Остров 1",
-     "block": "C",
-     "floor": "1",
-     "int": 57,
-     "ext": 63,
-     "roof": 55,
-     "pool": 9,
-     "total": 129,
-     "price": 290000,
-     "img": "penthouse",
-     "sheet": "kp/C14.jpg",
-     "link": "https://drive.google.com/file/d/1gzQ6gJjyA2TW3zwen_mHM9AO3PmFp5Pj/view"
-    },
-    {
-     "no": "F07",
-     "name": "Студия Type A · Garden Residence",
-     "cat": "st",
-     "area": "Остров 2",
-     "block": "F",
-     "floor": "Цоколь",
-     "int": 37,
-     "ext": 8,
-     "total": 45,
-     "price": 155000,
-     "img": "studio",
-     "sheet": "kp/F07.jpg",
-     "link": "https://drive.google.com/file/d/1PWxUccMGv4_M09Z5_tjEmnFQHc9iWfal/view"
-    },
-    {
-     "no": "G02",
-     "name": "Апартаменты 1+1 · Garden Residence",
-     "cat": "1",
-     "area": "Остров 2",
-     "block": "G",
-     "floor": "Цоколь",
-     "int": 56.5,
-     "ext": 16,
-     "total": 72.5,
-     "price": 205000,
-     "img": "apt",
-     "sheet": "kp/G02.jpg",
-     "link": "https://drive.google.com/file/d/1vnpdDChG2czK9jwLlEvSjLR1ywfYbNOt/view"
-    },
-    {
-     "no": "G10",
-     "name": "Пентхаус 1+1 с бассейном",
-     "cat": "1",
-     "area": "Остров 2",
-     "block": "G",
-     "floor": "1",
-     "int": 57,
-     "ext": 63,
-     "roof": 55,
-     "pool": 9,
-     "total": 129,
-     "price": 329000,
-     "img": "penthouse",
-     "sheet": "kp/G10.jpg",
-     "link": "https://drive.google.com/file/d/1B9h-Lf1_ggsdK_88h1zr8bR_k1UKxw-R/view"
-    },
-    {
-     "no": "G11",
-     "name": "Пентхаус 1+1 с бассейном",
-     "cat": "1",
-     "area": "Остров 2",
-     "block": "G",
-     "floor": "1",
-     "int": 57,
-     "ext": 63,
-     "roof": 55,
-     "pool": 9,
-     "total": 129,
-     "price": 265000,
-     "img": "penthouse",
-     "sheet": "kp/G11.jpg",
-     "link": "https://drive.google.com/file/d/1UwZ4g7QQ46xPFkTdDZb3FAuSGj-b5YxU/view"
-    },
-    {
-     "no": "G15",
-     "name": "Пентхаус 1+1 с бассейном",
-     "cat": "1",
-     "area": "Остров 2",
-     "block": "G",
-     "floor": "1",
-     "int": 57,
-     "ext": 63,
-     "roof": 55,
-     "pool": 9,
-     "total": 129,
-     "price": 329000,
-     "img": "penthouse",
-     "sheet": "kp/G15.jpg",
-     "link": "https://drive.google.com/file/d/1IbBjAB35itokESS0qX1Gp868Oh0_HzKE/view"
-    },
-    {
-     "no": "H07",
-     "name": "Студия Type C · Garden Residence",
-     "cat": "st",
-     "area": "Остров 2",
-     "block": "H",
-     "floor": "Цоколь",
-     "int": 37,
-     "ext": 6,
-     "total": 43,
-     "price": 155000,
-     "img": "studio2",
-     "sheet": "kp/H07.jpg",
-     "link": "https://drive.google.com/file/d/1NHFFB0HueU0K6gXlYXjITKx50hOxLf8K/view"
-    },
-    {
-     "no": "I02",
-     "name": "Островная вилла 1+1 с бассейном",
-     "cat": "villa",
-     "area": "Остров 2",
-     "block": "Виллы I",
-     "floor": "Цоколь",
-     "int": 73,
-     "ext": 12,
-     "pool": 25,
-     "total": 85,
-     "price": 320000,
-     "img": "villa",
-     "sheet": "kp/I02.jpg",
-     "link": "https://drive.google.com/file/d/1yGfBGRc22ss3-tgJoeoa1KoFmhP9vK1E/view"
-    },
-    {
-     "no": "J15",
-     "name": "Угловой таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "J",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 265000,
-     "img": "corner-th",
-     "sheet": "kp/J15.jpg",
-     "link": "https://drive.google.com/file/d/19-isEN9_4a0QQjsp0imrgZJgLsU1fQQh/view"
-    },
-    {
-     "no": "J20",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "J",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 255000,
-     "img": "th-int",
-     "sheet": "kp/J20.jpg",
-     "link": "https://drive.google.com/file/d/119djuWGC78QeQJiOURz5wZ2YU7XB4F81/view"
-    },
-    {
-     "no": "J24",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "J",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 319000,
-     "img": "th-int",
-     "sheet": "kp/J24.jpg",
-     "link": "https://drive.google.com/file/d/1upKO2mpu8oZtqf-B5Q4L04bHm50DCK_4/view"
-    },
-    {
-     "no": "J25",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "J",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 255000,
-     "img": "th-int",
-     "sheet": "kp/J25.jpg",
-     "link": "https://drive.google.com/file/d/181GguZb0cupwuBrPH-CNGBNKbUhFLUhl/view"
-    },
-    {
-     "no": "K14",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "K",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 240000,
-     "img": "th-int",
-     "sheet": "kp/K14.jpg",
-     "link": "https://drive.google.com/file/d/1t541kgsAKcaNZtBlWHQne1kn7F8QZTXD/view"
-    },
-    {
-     "no": "K15",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "K",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 240000,
-     "img": "th-int",
-     "sheet": "kp/K15.jpg",
-     "link": "https://drive.google.com/file/d/1JwWgOQp4sPdnsQiJ4x6Qw47Xax99l_Iw/view"
-    },
-    {
-     "no": "K17",
-     "name": "Студия-пентхаус Type C",
-     "cat": "st",
-     "area": "Остров 3",
-     "block": "K",
-     "floor": "1",
-     "int": 37,
-     "ext": 43,
-     "roof": 37,
-     "total": 80,
-     "price": 210000,
-     "img": "terrace",
-     "sheet": "kp/K17.jpg",
-     "link": "https://drive.google.com/file/d/1du4VWGpCQiZudaSb2ndeWY4ifIiTiJL4/view"
-    },
-    {
-     "no": "L05",
-     "name": "Апартаменты 2+1 · Garden Residence",
-     "cat": "2",
-     "area": "Остров 3",
-     "block": "L",
-     "floor": "Цоколь",
-     "int": 71,
-     "ext": 16,
-     "total": 87,
-     "price": 389000,
-     "img": "apt",
-     "sheet": "kp/L05.jpg",
-     "link": "https://drive.google.com/file/d/1Hj6gBIqY6eKHd_YC0amfosRy91q54xS5/view"
-    },
-    {
-     "no": "L14",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "L",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 240000,
-     "img": "th-int",
-     "sheet": "kp/L14.jpg",
-     "link": "https://drive.google.com/file/d/1KjU0icKovFsLG1xvDKb02qqGJpQObl-s/view"
-    },
-    {
-     "no": "L15",
-     "name": "Таунхаус 1+1 с джакузи",
-     "cat": "1",
-     "area": "Остров 3",
-     "block": "L",
-     "floor": "1",
-     "int": 62,
-     "ext": 55,
-     "roof": 47,
-     "total": 117,
-     "price": 305000,
-     "img": "th-int",
-     "sheet": "kp/L15.jpg",
-     "link": "https://drive.google.com/file/d/1enFQypkiSx4WHeVsf--ZKctyafYW_XER/view"
-    },
-    {
-     "no": "M01",
-     "name": "Островная вилла 1+1 с бассейном",
-     "cat": "villa",
-     "area": "Остров 3",
-     "block": "Виллы M",
-     "floor": "Цоколь",
-     "int": 71,
-     "ext": 16,
-     "pool": 25,
-     "total": 87,
-     "price": 375000,
-     "img": "villa",
-     "sheet": "kp/M01.jpg",
-     "link": "https://drive.google.com/file/d/1x672i4l-E0upgu_xCe7ibvaNB8jenRn-/view"
-    },
-    {
-     "no": "M03",
-     "name": "Островная вилла 1+1 с бассейном",
-     "cat": "villa",
-     "area": "Остров 3",
-     "block": "Виллы M",
-     "floor": "Цоколь",
-     "int": 71,
-     "ext": 16,
-     "pool": 25,
-     "total": 87,
-     "price": 439000,
-     "img": "villa",
-     "sheet": "kp/M03.jpg",
-     "link": "https://drive.google.com/file/d/146AlvgIDrh6BvMYDV_8ZwarP0lA4maWj/view"
-    },
-    {
-     "no": "M04",
-     "name": "Островная вилла 1+1 с бассейном",
-     "cat": "villa",
-     "area": "Остров 3",
-     "block": "Виллы M",
-     "floor": "Цоколь",
-     "int": 71,
-     "ext": 16,
-     "pool": 25,
-     "total": 87,
-     "price": 375000,
-     "img": "villa",
-     "sheet": "kp/M04.jpg",
-     "link": "https://drive.google.com/file/d/1LCP0kam7lNRd4ADXmDcHfVSrogc_geHc/view"
-    }
-   ]
+    units:[{"id":"A08","label":"A08","blk":"A","t":"st","nm":"Студия Type B · Garden Residence","rooms":"Студия","floor":"Остров 1 · Цокольный этаж, сад","gross":57,"net":41,"ter":16,"price":176000,"st":"a","cov":"studio","pl":"img/kp/A08.jpg","note":"Шоу-хаус с мебелью","upd":"2026-10-15"},
+    {"id":"A12","label":"A12","blk":"A","t":"st","nm":"Студия-пентхаус Type B","rooms":"Студия","floor":"Остров 1 · 1 этаж","gross":96,"net":41,"ter":8,"roof":45,"pool":24,"price":223000,"st":"a","cov":"terrace","pl":"img/kp/A12.jpg","upd":"2026-10-15"},
+    {"id":"B01","label":"B01","blk":"B","t":"st","nm":"Угловая студия Type A","rooms":"Студия","floor":"Остров 1 · Цокольный этаж, сад","gross":57,"net":41,"ter":16,"price":176000,"st":"a","cov":"studio2","pl":"img/kp/B01.jpg","upd":"2026-10-15"},
+    {"id":"B15","label":"B15","blk":"B","t":"st","nm":"Студия-пентхаус Type C","rooms":"Студия","floor":"Остров 1 · 1 этаж","gross":116,"net":43,"ter":6,"roof":49,"pool":18,"price":223000,"st":"a","cov":"terrace","pl":"img/kp/B15.jpg","upd":"2026-10-15"},
+    {"id":"C12","label":"C12","blk":"C","t":"th","nm":"Таунхаус 1+1 с бассейном","rooms":"1+1","floor":"Остров 1 · 1 этаж","gross":124,"net":66,"ter":8,"roof":39,"pool":11,"price":290000,"st":"a","cov":"th-int","pl":"img/kp/C12.jpg","upd":"2026-10-15"},
+    {"id":"C14","label":"C14","blk":"C","t":"ph","nm":"Пентхаус 1+1 с бассейном","rooms":"1+1","floor":"Остров 1 · 1 этаж","gross":129,"net":57,"ter":8,"roof":55,"pool":9,"price":290000,"st":"a","cov":"penthouse","pl":"img/kp/C14.jpg","upd":"2026-10-15"},
+    {"id":"F07","label":"F07","blk":"F","t":"st","nm":"Студия Type A · Garden Residence","rooms":"Студия","floor":"Остров 2 · Цокольный этаж, сад","gross":45,"net":37,"ter":8,"price":155000,"st":"a","cov":"studio","pl":"img/kp/F07.jpg","upd":"2026-10-15"},
+    {"id":"G02","label":"G02","blk":"G","t":"ap","nm":"Апартаменты 1+1 · Garden Residence","rooms":"1+1","floor":"Остров 2 · Цокольный этаж, сад","gross":72.5,"net":56.5,"ter":16,"price":205000,"st":"a","cov":"apt","pl":"img/kp/G02.jpg","upd":"2026-10-15"},
+    {"id":"G10","label":"G10","blk":"G","t":"ph","nm":"Пентхаус 1+1 с бассейном","rooms":"1+1","floor":"Остров 2 · 1 этаж","gross":129,"net":57,"ter":8,"roof":55,"pool":9,"price":329000,"st":"a","cov":"penthouse","pl":"img/kp/G10.jpg","upd":"2026-10-15"},
+    {"id":"G11","label":"G11","blk":"G","t":"ph","nm":"Пентхаус 1+1 с бассейном","rooms":"1+1","floor":"Остров 2 · 1 этаж","gross":129,"net":57,"ter":8,"roof":55,"pool":9,"price":265000,"st":"a","cov":"penthouse","pl":"img/kp/G11.jpg","upd":"2026-10-15"},
+    {"id":"G15","label":"G15","blk":"G","t":"ph","nm":"Пентхаус 1+1 с бассейном","rooms":"1+1","floor":"Остров 2 · 1 этаж","gross":129,"net":57,"ter":8,"roof":55,"pool":9,"price":329000,"st":"a","cov":"penthouse","pl":"img/kp/G15.jpg","upd":"2026-10-15"},
+    {"id":"H07","label":"H07","blk":"H","t":"st","nm":"Студия Type C · Garden Residence","rooms":"Студия","floor":"Остров 2 · Цокольный этаж, сад","gross":43,"net":37,"ter":6,"price":155000,"st":"a","cov":"studio2","pl":"img/kp/H07.jpg","upd":"2026-10-15"},
+    {"id":"I02","label":"I02","blk":"I","t":"vi","nm":"Островная вилла 1+1 с бассейном","rooms":"1+1","floor":"Остров 2 · Цокольный этаж, сад","gross":85,"net":73,"ter":12,"pool":25,"price":320000,"st":"a","cov":"villa","pl":"img/kp/I02.jpg","upd":"2026-10-15"},
+    {"id":"J15","label":"J15","blk":"J","t":"th","nm":"Угловой таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":265000,"st":"a","cov":"corner-th","pl":"img/kp/J15.jpg","upd":"2026-10-15"},
+    {"id":"J20","label":"J20","blk":"J","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":255000,"st":"a","cov":"th-int","pl":"img/kp/J20.jpg","upd":"2026-10-15"},
+    {"id":"J24","label":"J24","blk":"J","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":319000,"st":"a","cov":"th-int","pl":"img/kp/J24.jpg","upd":"2026-10-15"},
+    {"id":"J25","label":"J25","blk":"J","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":255000,"st":"a","cov":"th-int","pl":"img/kp/J25.jpg","upd":"2026-10-15"},
+    {"id":"K14","label":"K14","blk":"K","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":240000,"st":"a","cov":"th-int","pl":"img/kp/K14.jpg","upd":"2026-10-15"},
+    {"id":"K15","label":"K15","blk":"K","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":240000,"st":"a","cov":"th-int","pl":"img/kp/K15.jpg","upd":"2026-10-15"},
+    {"id":"K17","label":"K17","blk":"K","t":"st","nm":"Студия-пентхаус Type C","rooms":"Студия","floor":"Остров 3 · 1 этаж","gross":80,"net":37,"ter":6,"roof":37,"price":210000,"st":"a","cov":"terrace","pl":"img/kp/K17.jpg","upd":"2026-10-15"},
+    {"id":"L05","label":"L05","blk":"L","t":"ap","nm":"Апартаменты 2+1 · Garden Residence","rooms":"2+1","floor":"Остров 3 · Цокольный этаж, сад","gross":87,"net":71,"ter":16,"price":389000,"st":"a","cov":"apt","pl":"img/kp/L05.jpg","upd":"2026-10-15"},
+    {"id":"L14","label":"L14","blk":"L","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":240000,"st":"a","cov":"th-int","pl":"img/kp/L14.jpg","upd":"2026-10-15"},
+    {"id":"L15","label":"L15","blk":"L","t":"th","nm":"Таунхаус 1+1 с джакузи","rooms":"1+1","floor":"Остров 3 · 1 этаж","gross":117,"net":62,"ter":8,"roof":47,"price":305000,"st":"a","cov":"th-int","pl":"img/kp/L15.jpg","upd":"2026-10-15"},
+    {"id":"M01","label":"M01","blk":"M","t":"vi","nm":"Островная вилла 1+1 с бассейном","rooms":"1+1","floor":"Остров 3 · Цокольный этаж, сад","gross":87,"net":71,"ter":16,"pool":25,"price":375000,"st":"a","cov":"villa","pl":"img/kp/M01.jpg","upd":"2026-10-15"},
+    {"id":"M03","label":"M03","blk":"M","t":"vi","nm":"Островная вилла 1+1 с бассейном","rooms":"1+1","floor":"Остров 3 · Цокольный этаж, сад","gross":87,"net":71,"ter":16,"pool":25,"price":439000,"st":"a","cov":"villa","pl":"img/kp/M03.jpg","upd":"2026-10-15"},
+    {"id":"M04","label":"M04","blk":"M","t":"vi","nm":"Островная вилла 1+1 с бассейном","rooms":"1+1","floor":"Остров 3 · Цокольный этаж, сад","gross":87,"net":71,"ter":16,"pool":25,"price":375000,"st":"a","cov":"villa","pl":"img/kp/M04.jpg","upd":"2026-10-15"}]
   },
   {
-   "id": "thalassa",
-   "name": "Thalassa Beach Resort & Spa",
-   "short": "Thalassa",
-   "place": "Бафра, Северный Кипр",
-   "tag": "Готовые апартаменты на собственном песчаном пляже",
-   "hero": "th-hero",
-   "thumb": "th-beach",
-   "status": "Готово к заселению",
-   "about": "Резидентский курортный комплекс на средиземноморском побережье в регионе VIP-туризма Бафра. Комплекс стоит прямо на частном песчаном пляже, а не в сотнях метров от моря. Архитектура Гюрола Барончелли даёт вид на море из всех апартаментов. Аренду и обслуживание ведёт Tavor Management.",
-   "facts": [
-    [
-     "Первая линия",
-     "частный песчаный пляж"
+    id:'th', name:'Thalassa Beach Resort & Spa', sub:'Апартаменты на своём пляже', place:'Бафра', short:'Thalassa',
+    status:'Готово к заселению', keys:'', priceDate:'01.12.2026', plans:['th', 'cash', 'own'], resale:true,
+    hero:'th-hero', logo:'',
+    lead:'Готовый курортный комплекс прямо на частном песчаном пляже Бафры: студии, апартаменты 1+1, 2+1 и 3+1, пентхаусы с террасами на крыше. Вид на море из всех апартаментов.',
+    about:[
+      'Резидентский курортный комплекс на средиземноморском побережье в регионе VIP-туризма Бафра. Комплекс стоит прямо на частном песчаном пляже, а не в сотнях метров от моря.',
+      'Архитектура Гюрола Барончелли даёт вид на море из всех апартаментов. Аренду и обслуживание ведёт Tavor Management. Рядом пятизвёздочные отели Kaya Artemis, Noah’s Ark, Limak Cyprus Deluxe и Concorde, по соседству строятся гольф-клуб и пристань для яхт.',
+      'Обслуживание: студия £135 в месяц, 1 спальня £160, 2 спальни £175, 3 спальни £190, пентхаус 2 спальни £210, пентхаус 3 спальни £235, 3 спальни с бассейном £290–330 в месяц.'
     ],
-    [
-     "Готово",
-     "можно заселяться"
+    facts:[['Первая линия','частный песчаный пляж'],['Готово','можно заселяться'],['60% + 12 мес.','план оплаты'],['от £62 000','студия']],
+    amen:['Собственный песчаный пляж и пирс','Центр водных видов спорта','Большой бассейн-инфинити','Крытый бассейн с подогревом','Аквапарк и детский бассейн','SPA-комплекс с турецким хамамом','Фитнес-центр','Теннисный корт','Мини-гольф','Охраняемый въезд, охрана 24/7','Консьерж-сервис 24/7','Ресторан, кафе у бассейна, бар на пирсе','Минимаркет','Отдел аренды Tavor Management'],
+    inv:[['На пляже','единственный резидентский комплекс на побережье Бафры'],['Готово','аренда с первого месяца'],['Вход от £62 000','студия с видом на море']],
+    gallery:['th-hero','th-beach','th-bay','th-pool','th-aqua','th-spa','th-pool2','th-tennis','th-garden','th-block','th-aerial','th-balcony'],
+    masterplan:'th-aerial', mapNote:'Комплекс на побережье Бафры.',
+    folder:'https://drive.google.com/drive/folders/1y19e485Kcz1Nn-kw_pB5icomHuf8eio4',
+    docs:[['Каталог (RU)','https://drive.google.com/file/d/1IlYkuu6TYnh2rfj8JiYzSWl2LNCRZaFD/view'],['Каталог (EN)','https://drive.google.com/file/d/1Ebnvm-SUIfqaql5loFw-YBbNhRYCK4Ia/view'],['Прайс-лист, декабрь 2026','https://drive.google.com/file/d/1LCF3HpXL-VT8iuFh_z35BoJLKXdwYJaC/view'],['Обслуживание','https://drive.google.com/file/d/1_g1YLj9djUbAK6rteNdReGc70diLggfz/view'],['Фото и дрон','https://drive.google.com/drive/folders/1y19e485Kcz1Nn-kw_pB5icomHuf8eio4'],['Фото юнитов','https://drive.google.com/drive/folders/1TfDU2sgb3dduMZRewFtC3L1mh6ufgJh8']],
+    types:[
+      {id:'st', name:'Студия', cat:'Студии с видом на море', blocks:'Блоки 6 и 14',
+       desc:'Готовая студия 32 м² внутри с балконом 6–7 м² и видом на море.',
+       feat:['38–39 м² общая','Балкон 6–7 м²','Вид на море','Готово к заселению'],
+       ext:['th-block','th-balcony','th-beach'], int:['th-int'], plans:[]},
+      {id:'a1', name:'Апартаменты 1+1', cat:'Апартаменты с одной спальней', blocks:'Блоки 2 и 10',
+       desc:'Апартаменты 1+1 40–63 м² внутри с балконом или террасой. Варианты Smart с продуманной компактной планировкой.',
+       feat:['44–82 м² общая','Балкон или терраса','Вид на море','Готово к заселению'],
+       ext:['th-block','th-pool','th-bay'], int:['th-int'], plans:[]},
+      {id:'a2', name:'Апартаменты 2+1', cat:'Апартаменты и пентхаусы с двумя спальнями', blocks:'Блоки 2, 4 и 10',
+       desc:'Апартаменты 2+1 69 м² и пентхаусы 2+1 67–70 м² внутри с террасой на крыше 60–86 м², у пентхауса 10-304 — джакузи.',
+       feat:['81–171 м² общая','Терраса на крыше до 86 м²','Вид на море'],
+       ext:['th-pool2','th-block','th-aerial'], int:['th-int'], plans:[]},
+      {id:'a3', name:'Апартаменты 3+1', cat:'Апартаменты и пентхаусы с тремя спальнями', blocks:'Блоки 1, 3, 4, 5, 11 и 19',
+       desc:'Апартаменты 3+1 85–104 м² внутри: на первом этаже, на цокольном со своим бассейном и садом до 100 м² или пентхаусы с террасой на крыше до 100 м².',
+       feat:['98–217 м² общая','Свой бассейн или терраса на крыше','Вид на море'],
+       ext:['th-pool','th-garden','th-beach'], int:['th-int'], plans:[]}
     ],
-    [
-     "60 / 40",
-     "40% остатка на 12 мес."
-    ],
-    [
-     "Вид на море",
-     "из всех апартаментов"
-    ]
-   ],
-   "plan": {
-    "dep": 60,
-    "months": 12,
-    "fee": 0,
-    "text": "60% первый взнос · 40% в рассрочку на 12 месяцев"
-   },
-   "amenities": [
-    {
-     "g": "Пляж и бассейны",
-     "img": "th-beach",
-     "l": [
-      "Собственный песчаный пляж и пирс",
-      "Центр водных видов спорта",
-      "Большой бассейн-инфинити",
-      "Крытый бассейн с подогревом",
-      "Аквапарк и детский бассейн"
-     ]
-    },
-    {
-     "g": "SPA и спорт",
-     "img": "th-spa",
-     "l": [
-      "SPA-комплекс с турецким хамамом",
-      "Фитнес-центр",
-      "Теннисный корт",
-      "Мини-гольф"
-     ]
-    },
-    {
-     "g": "Сервис",
-     "img": "th-pool",
-     "l": [
-      "Охраняемый въезд, охрана 24/7",
-      "Консьерж-сервис 24/7",
-      "Ресторан, кафе у бассейна, бар на пирсе",
-      "Минимаркет",
-      "Отдел аренды Tavor Management"
-     ]
-    },
-    {
-     "g": "Семья и природа",
-     "img": "th-garden",
-     "l": [
-      "Детская площадка",
-      "Органический сад и цитрусовая роща",
-      "Виды на море и горы"
-     ]
-    }
-   ],
-   "location": [],
-   "near": [
-    "Регион VIP-туризма Бафра",
-    "Рядом пятизвёздочные отели Kaya Artemis, Noah’s Ark, Limak Cyprus Deluxe, Concorde",
-    "По соседству строится гольф-клуб и пристань для яхт",
-    "Единственный резидентский комплекс на побережье Бафры"
-   ],
-   "costs": [
-    [
-     "Обслуживание: студия",
-     "£135 в месяц"
-    ],
-    [
-     "1 спальня",
-     "£160 в месяц"
-    ],
-    [
-     "2 спальни",
-     "£175 в месяц"
-    ],
-    [
-     "3 спальни",
-     "£190 в месяц"
-    ],
-    [
-     "Пентхаус 2 спальни",
-     "£210 в месяц"
-    ],
-    [
-     "Пентхаус 3 спальни",
-     "£235 в месяц"
-    ],
-    [
-     "3 спальни с бассейном",
-     "£290–330 в месяц"
-    ]
-   ],
-   "gallery": [
-    "th-hero",
-    "th-beach",
-    "th-bay",
-    "th-pool",
-    "th-aqua",
-    "th-spa",
-    "th-pool2",
-    "th-tennis",
-    "th-garden",
-    "th-block"
-   ],
-   "docs": [
-    [
-     "Каталог (RU)",
-     "https://drive.google.com/file/d/1IlYkuu6TYnh2rfj8JiYzSWl2LNCRZaFD/view"
-    ],
-    [
-     "Каталог (EN)",
-     "https://drive.google.com/file/d/1Ebnvm-SUIfqaql5loFw-YBbNhRYCK4Ia/view"
-    ],
-    [
-     "Прайс-лист, декабрь 2026",
-     "https://drive.google.com/file/d/1LCF3HpXL-VT8iuFh_z35BoJLKXdwYJaC/view"
-    ],
-    [
-     "Обслуживание",
-     "https://drive.google.com/file/d/1_g1YLj9djUbAK6rteNdReGc70diLggfz/view"
-    ],
-    [
-     "Фото и дрон",
-     "https://drive.google.com/drive/folders/1y19e485Kcz1Nn-kw_pB5icomHuf8eio4"
-    ],
-    [
-     "Фото юнитов",
-     "https://drive.google.com/drive/folders/1TfDU2sgb3dduMZRewFtC3L1mh6ufgJh8"
-    ]
-   ],
-   "priceDate": "2026-12-01",
-   "units": [
-    {
-     "no": "6-307B",
-     "name": "Студия",
-     "cat": "st",
-     "block": "Блок 6",
-     "floor": "2",
-     "int": 32.3,
-     "ext": 6.2,
-     "total": 38.5,
-     "price": 89000,
-     "img": "tu/6-307b",
-     "link": "https://drive.google.com/drive/folders/1M-NAlnBSbWmi-EVGqSez7p7tqfxWYScH"
-    },
-    {
-     "no": "14-204B",
-     "name": "Студия",
-     "cat": "st",
-     "block": "Блок 14",
-     "floor": "2",
-     "int": 32,
-     "ext": 7.1,
-     "total": 39.1,
-     "price": 62000,
-     "img": "tu/14-204b",
-     "link": "https://drive.google.com/drive/folders/1hayV-8WB4_pJhFgPgOk-2JKU-nj4NnPT"
-    },
-    {
-     "no": "2-G08A",
-     "name": "Апартаменты 1+1 Smart",
-     "cat": "1",
-     "block": "Блок 2",
-     "floor": "Цоколь",
-     "int": 63,
-     "ext": 19,
-     "total": 82,
-     "price": 104000,
-     "img": "tu/2-g08a",
-     "link": "https://drive.google.com/drive/folders/1brueSsBA9cffuzqnwnTjmlcQyQAFi3gn"
-    },
-    {
-     "no": "2-103B",
-     "name": "Апартаменты 1+1 Smart",
-     "cat": "1",
-     "block": "Блок 2",
-     "floor": "1",
-     "int": 40,
-     "ext": 3.6,
-     "total": 43.6,
-     "price": 94000,
-     "img": "tu/2-103b",
-     "link": "https://drive.google.com/drive/folders/16DrvEH28KfeaxBtX6up055VTuG0IE8aF"
-    },
-    {
-     "no": "2-107A",
-     "name": "Апартаменты 1+1 Smart",
-     "cat": "1",
-     "block": "Блок 2",
-     "floor": "1",
-     "int": 48,
-     "ext": 6.7,
-     "total": 54.7,
-     "price": 115000,
-     "img": "tu/2-107a",
-     "link": "https://drive.google.com/drive/folders/1DnSW9RgwjtBvT7iLpf0_P7CO4QLdzANF"
-    },
-    {
-     "no": "10-105A",
-     "name": "Апартаменты 1+1",
-     "cat": "1",
-     "block": "Блок 10",
-     "floor": "1",
-     "int": 47,
-     "ext": 6.7,
-     "total": 53.7,
-     "price": 115000,
-     "img": "tu/10-105a",
-     "link": "https://drive.google.com/drive/folders/17vtkfXb1N_PhPaqLlBOjdIwaeFSdf-Z4"
-    },
-    {
-     "no": "10-106B",
-     "name": "Апартаменты 1+1 Smart",
-     "cat": "1",
-     "block": "Блок 10",
-     "floor": "1",
-     "int": 40,
-     "ext": 3.6,
-     "total": 43.6,
-     "price": 104000,
-     "img": "th-block",
-     "link": "https://drive.google.com/drive/folders/1uqvzzJTCKBJ7WdhARvtDHuFfAuyCwUpM"
-    },
-    {
-     "no": "2-203",
-     "name": "Апартаменты 2+1",
-     "cat": "2",
-     "block": "Блок 2",
-     "floor": "2",
-     "int": 69,
-     "ext": 12,
-     "total": 81,
-     "price": 146000,
-     "img": "tu/2-203",
-     "link": "https://drive.google.com/drive/folders/1oYyGJ0C_8PChuGtBgFQG89HlDusQFI0C"
-    },
-    {
-     "no": "2-301",
-     "name": "Пентхаус 2+1",
-     "cat": "2",
-     "block": "Блок 2",
-     "floor": "3",
-     "int": 70,
-     "ext": 101.1,
-     "roof": 86.5,
-     "total": 171.1,
-     "price": 199000,
-     "img": "tu/2-301",
-     "link": "https://drive.google.com/drive/folders/1aghKePymWhMSoHfMc_ell3AEYSh8hnI8"
-    },
-    {
-     "no": "4-303",
-     "name": "Пентхаус 2+1",
-     "cat": "2",
-     "block": "Блок 4",
-     "floor": "3",
-     "int": 70,
-     "ext": 101.1,
-     "roof": 86.5,
-     "total": 171.1,
-     "price": 199000,
-     "img": "th-block",
-     "link": "https://drive.google.com/drive/folders/1S0TX6StPSPBn5Mrl-wij-9A9JvSRIn_Y"
-    },
-    {
-     "no": "10-304",
-     "name": "Пентхаус 2+1 с джакузи",
-     "cat": "2",
-     "block": "Блок 10",
-     "floor": "3",
-     "int": 67,
-     "ext": 72,
-     "roof": 60,
-     "total": 139,
-     "price": 199000,
-     "img": "tu/10-304",
-     "link": "https://drive.google.com/drive/folders/1PnxQGnRRd6IMnKS5FixzGWDHileKveLk"
-    },
-    {
-     "no": "1-G02",
-     "name": "Апартаменты 3+1 с бассейном",
-     "cat": "3",
-     "block": "Блок 1",
-     "floor": "Цоколь",
-     "int": 98,
-     "ext": 100,
-     "total": 198,
-     "price": 262000,
-     "img": "th-block",
-     "link": "https://drive.google.com/drive/folders/19Uj9wQgr_AUjbrYHXNsLY4o_uyIYyuBn"
-    },
-    {
-     "no": "1-303",
-     "name": "Пентхаус 3+1",
-     "cat": "3",
-     "block": "Блок 1",
-     "floor": "3",
-     "int": 86,
-     "ext": 109.2,
-     "roof": 95.5,
-     "total": 195.2,
-     "price": 231000,
-     "img": "tu/1-303",
-     "link": "https://drive.google.com/drive/folders/16ZVSwG1LbhbQUlVrxLbAd3KV2ryjkD36"
-    },
-    {
-     "no": "3-301",
-     "name": "Апартаменты 3+1 с террасой на крыше",
-     "cat": "3",
-     "block": "Блок 3",
-     "floor": "3",
-     "int": 86,
-     "ext": 109.2,
-     "roof": 95.5,
-     "total": 195.2,
-     "price": 231000,
-     "img": "tu/3-301",
-     "link": "https://drive.google.com/drive/folders/1f7uk7WCsBiX-GZcclaNCb_wus-GfJ-Gq"
-    },
-    {
-     "no": "4-102",
-     "name": "Апартаменты 3+1",
-     "cat": "3",
-     "block": "Блок 4",
-     "floor": "1",
-     "int": 85,
-     "ext": 13,
-     "total": 98.3,
-     "price": 157000,
-     "img": "tu/4-102",
-     "link": "https://drive.google.com/drive/folders/1ZcQgwq2SzBZXkFmRYxLOHBb32nNqHzyw"
-    },
-    {
-     "no": "5-103",
-     "name": "Апартаменты с бассейном (2+1 или 3+1)",
-     "cat": "3",
-     "block": "Блок 5",
-     "floor": "Цоколь",
-     "int": 98,
-     "ext": 100,
-     "total": 198,
-     "price": 262000,
-     "img": "th-block",
-     "link": "https://drive.google.com/drive/folders/1KdLAKilBteJU-3dyYcMJ-h6J8prPQM2H"
-    },
-    {
-     "no": "11-303",
-     "name": "Пентхаус 3+1",
-     "cat": "3",
-     "block": "Блок 11",
-     "floor": "3",
-     "int": 102,
-     "ext": 115,
-     "roof": 100,
-     "total": 217,
-     "price": 231000,
-     "img": "tu/11-303",
-     "link": "https://drive.google.com/drive/folders/1YXTu4NoZ_FBOsZ0Vy8ZfzbLpzA9S_vCJ"
-    },
-    {
-     "no": "19-303",
-     "name": "Пентхаус 3+1",
-     "cat": "3",
-     "block": "Блок 19",
-     "floor": "3",
-     "int": 104,
-     "ext": 111,
-     "roof": 94,
-     "total": 215,
-     "price": 209000,
-     "img": "tu/19-303",
-     "link": "https://drive.google.com/drive/folders/1qvR_yypAHCEPZ0VhTO2oJZSGEBEMbohp"
-    }
-   ]
+    units:[{"id":"6-307B","label":"6-307B","blk":"6","t":"st","nm":"Студия","rooms":"Студия","floor":"2 этаж","gross":38.5,"net":32.3,"ter":6.2,"price":89000,"st":"a","cov":"img/tu/6-307b.jpg","upd":"2026-12-01"},
+    {"id":"14-204B","label":"14-204B","blk":"14","t":"st","nm":"Студия","rooms":"Студия","floor":"2 этаж","gross":39.1,"net":32,"ter":7.1,"price":62000,"st":"a","cov":"img/tu/14-204b.jpg","upd":"2026-12-01"},
+    {"id":"2-G08A","label":"2-G08A","blk":"2","t":"a1","nm":"Апартаменты 1+1 Smart","rooms":"1+1","floor":"Цокольный этаж","gross":82,"net":63,"ter":19,"price":104000,"st":"a","cov":"img/tu/2-g08a.jpg","upd":"2026-12-01"},
+    {"id":"2-103B","label":"2-103B","blk":"2","t":"a1","nm":"Апартаменты 1+1 Smart","rooms":"1+1","floor":"1 этаж","gross":43.6,"net":40,"ter":3.6,"price":94000,"st":"a","cov":"img/tu/2-103b.jpg","upd":"2026-12-01"},
+    {"id":"2-107A","label":"2-107A","blk":"2","t":"a1","nm":"Апартаменты 1+1 Smart","rooms":"1+1","floor":"1 этаж","gross":54.7,"net":48,"ter":6.7,"price":115000,"st":"a","cov":"img/tu/2-107a.jpg","upd":"2026-12-01"},
+    {"id":"10-105A","label":"10-105A","blk":"10","t":"a1","nm":"Апартаменты 1+1","rooms":"1+1","floor":"1 этаж","gross":53.7,"net":47,"ter":6.7,"price":115000,"st":"a","cov":"img/tu/10-105a.jpg","upd":"2026-12-01"},
+    {"id":"10-106B","label":"10-106B","blk":"10","t":"a1","nm":"Апартаменты 1+1 Smart","rooms":"1+1","floor":"1 этаж","gross":43.6,"net":40,"ter":3.6,"price":104000,"st":"a","upd":"2026-12-01"},
+    {"id":"2-203","label":"2-203","blk":"2","t":"a2","nm":"Апартаменты 2+1","rooms":"2+1","floor":"2 этаж","gross":81,"net":69,"ter":12,"price":146000,"st":"a","cov":"img/tu/2-203.jpg","upd":"2026-12-01"},
+    {"id":"2-301","label":"2-301","blk":"2","t":"a2","nm":"Пентхаус 2+1","rooms":"2+1","floor":"3 этаж","gross":171.1,"net":70,"ter":14.6,"roof":86.5,"price":199000,"st":"a","cov":"img/tu/2-301.jpg","upd":"2026-12-01"},
+    {"id":"4-303","label":"4-303","blk":"4","t":"a2","nm":"Пентхаус 2+1","rooms":"2+1","floor":"3 этаж","gross":171.1,"net":70,"ter":14.6,"roof":86.5,"price":199000,"st":"a","upd":"2026-12-01"},
+    {"id":"10-304","label":"10-304","blk":"10","t":"a2","nm":"Пентхаус 2+1 с джакузи","rooms":"2+1","floor":"3 этаж","gross":139,"net":67,"ter":12,"roof":60,"price":199000,"st":"a","cov":"img/tu/10-304.jpg","upd":"2026-12-01"},
+    {"id":"1-G02","label":"1-G02","blk":"1","t":"a3","nm":"Апартаменты 3+1 с бассейном","rooms":"3+1","floor":"Цокольный этаж","gross":198,"net":98,"ter":100,"price":262000,"st":"a","upd":"2026-12-01"},
+    {"id":"1-303","label":"1-303","blk":"1","t":"a3","nm":"Пентхаус 3+1","rooms":"3+1","floor":"3 этаж","gross":195.2,"net":86,"ter":13.7,"roof":95.5,"price":231000,"st":"a","cov":"img/tu/1-303.jpg","upd":"2026-12-01"},
+    {"id":"3-301","label":"3-301","blk":"3","t":"a3","nm":"Апартаменты 3+1 с террасой на крыше","rooms":"3+1","floor":"3 этаж","gross":195.2,"net":86,"ter":13.7,"roof":95.5,"price":231000,"st":"a","cov":"img/tu/3-301.jpg","upd":"2026-12-01"},
+    {"id":"4-102","label":"4-102","blk":"4","t":"a3","nm":"Апартаменты 3+1","rooms":"3+1","floor":"1 этаж","gross":98.3,"net":85,"ter":13,"price":157000,"st":"a","cov":"img/tu/4-102.jpg","upd":"2026-12-01"},
+    {"id":"5-103","label":"5-103","blk":"5","t":"a3","nm":"Апартаменты 3+1 с бассейном","rooms":"3+1","floor":"Цокольный этаж","gross":198,"net":98,"ter":100,"price":262000,"st":"a","upd":"2026-12-01"},
+    {"id":"11-303","label":"11-303","blk":"11","t":"a3","nm":"Пентхаус 3+1","rooms":"3+1","floor":"3 этаж","gross":217,"net":102,"ter":15,"roof":100,"price":231000,"st":"a","cov":"img/tu/11-303.jpg","upd":"2026-12-01"},
+    {"id":"19-303","label":"19-303","blk":"19","t":"a3","nm":"Пентхаус 3+1","rooms":"3+1","floor":"3 этаж","gross":215,"net":104,"ter":17,"roof":94,"price":209000,"st":"a","cov":"img/tu/19-303.jpg","upd":"2026-12-01"}]
   },
   {
-   "id": "karpasia",
-   "name": "Karpasia Elit",
-   "short": "Karpasia Elit",
-   "place": "Эсентепе, Северный Кипр",
-   "tag": "Бутик-резиденция: 24 апартамента 2+1 у моря",
-   "hero": "ka-hero",
-   "thumb": "ka-pool",
-   "status": "Готово к заселению",
-   "about": "Бутик-комплекс из 6 блоков и 24 апартаментов с двумя спальнями на побережье Эсентепе, напротив гольф-клуба Korineum. Апартаменты сданы с отделкой, встроенной кухней и шкафами; по желанию дизайн-пакет вплоть до текстиля. У комплекса бассейн и сады, рядом пляж, SPA, кафе и магазины. Есть управляющая компания с отделом аренды.",
-   "facts": [
-    [
-     "24 апартамента",
-     "6 блоков, все 2+1"
+    id:'ka', name:'Karpasia Elit', sub:'Бутик-резиденция у моря', place:'Эсентепе', short:'Karpasia Elit',
+    status:'Готово к заселению', keys:'', priceDate:'по запросу', plans:['ka', 'cash', 'own'], resale:true,
+    hero:'ka-hero', logo:'',
+    lead:'Бутик-комплекс из 6 блоков и 24 апартаментов 2+1 на побережье Эсентепе, напротив гольф-клуба Korineum. Сдано с отделкой, встроенной кухней и шкафами.',
+    about:[
+      'Бутик-комплекс из 6 блоков и 24 апартаментов с двумя спальнями на побережье Эсентепе, напротив гольф-клуба Korineum.',
+      'Апартаменты сданы с отделкой, встроенной кухней и шкафами; по желанию дизайн-пакет вплоть до текстиля. У комплекса бассейн и сады, рядом пляж, SPA, кафе и магазины. Есть управляющая компания с отделом аренды.',
+      'В продаже два апартамента блока A. Цены в прайс-листе не указаны — уточняйте в отделе продаж.'
     ],
-    [
-     "Готово",
-     "с отделкой, можно заселяться"
+    facts:[['24 апартамента','6 блоков, все 2+1'],['Готово','с отделкой'],['5 минут','до гольфа Korineum'],['60% + 18 мес.','план оплаты']],
+    amen:['Бассейн','Частный сад у апартаментов','Управляющая компания с отделом аренды','Открытая гостиная с кухней','Окна в пол с двойным остеклением','Встроенная кухня и шкафы','Дизайн-пакет по желанию','Супермаркет, SPA и фитнес рядом','Пляж-лагуна в 5 минутах пешком'],
+    inv:[['Готово','можно заселяться и сдавать'],['Гольф рядом','Korineum в 5 минутах'],['Рассрочка 18 месяцев','40% без процентов']],
+    dist:[['Гольф-клуб Korineum','5 мин'],['Черепаший пляж Алагади','10 мин'],['Кирения','25 мин'],['Аэропорт Эрджан','45 мин'],['Фамагуста','50 мин'],['Аэропорт Ларнака','75 мин']],
+    gallery:['ka-hero','ka-pool','ka-garden','ka-aerial','ka-living','ka-lounge'],
+    masterplan:'ka-aerial', mapNote:'Комплекс Karpasia Elit, Эсентепе.',
+    folder:'https://drive.google.com/drive/folders/1V2r5ZZAB45OAecEoJQjmZc1MEZREQoHK',
+    docs:[['Презентация (EN)','https://drive.google.com/file/d/1y0tUfSA8eZoQQb-ArnVDjv6uMb5sxilN/view'],['Планировки','https://drive.google.com/drive/folders/1dwaEdCuFGxJfOHotxaLxh2NqBMMKro4_'],['Фото комплекса','https://drive.google.com/drive/folders/1mfxIrZMH7oqgZK0hf1j_dq44NvrhGmQW']],
+    types:[
+      {id:'a2', name:'Апартаменты 2+1', cat:'Апартаменты с двумя спальнями', blocks:'Блок A',
+       desc:'Апартаменты 2+1 63,4 м² внутри с отделкой, встроенной кухней и шкафами, у бассейна и садов комплекса.',
+       feat:['63,4 м² внутри','Две спальни','С отделкой','Бассейн комплекса'],
+       ext:['ka-hero','ka-pool','ka-garden'], int:['ka-living','ka-lounge'], real:['ka-pool','ka-garden','ka-living','ka-lounge'], realNote:'Готовый комплекс сегодня', plans:[['ka-plan','Планировка 2+1']]}
     ],
-    [
-     "5 минут",
-     "до гольфа Korineum"
-    ],
-    [
-     "£5 000",
-     "депозит, 40% на 18 мес."
-    ]
-   ],
-   "plan": {
-    "dep": 60,
-    "months": 18,
-    "fee": 5000,
-    "text": "£5 000 депозит · 60% первый взнос · 40% беспроцентно на 18 месяцев"
-   },
-   "amenities": [
-    {
-     "g": "В комплексе",
-     "img": "ka-pool",
-     "l": [
-      "Бассейн",
-      "Частный сад у апартаментов",
-      "Управляющая компания с отделом аренды"
-     ]
-    },
-    {
-     "g": "Отделка",
-     "img": "ka-living",
-     "l": [
-      "Открытая гостиная с кухней",
-      "Окна в пол с двойным остеклением",
-      "Встроенная кухня и шкафы",
-      "Дизайн-пакет по желанию"
-     ]
-    },
-    {
-     "g": "Рядом",
-     "img": "ka-garden",
-     "l": [
-      "Супермаркет",
-      "SPA и фитнес в 5 минутах пешком",
-      "Кафе, бистро и рестораны",
-      "Пляж-лагуна в 5 минутах пешком"
-     ]
-    }
-   ],
-   "location": [
-    [
-     "Гольф-клуб Korineum",
-     5
-    ],
-    [
-     "Черепаший пляж Алагади",
-     10
-    ],
-    [
-     "Кирения",
-     25
-    ],
-    [
-     "Аэропорт Эрджан",
-     45
-    ],
-    [
-     "Фамагуста",
-     50
-    ],
-    [
-     "Аэропорт Ларнака",
-     75
-    ]
-   ],
-   "costs": [],
-   "gallery": [
-    "ka-hero",
-    "ka-pool",
-    "ka-garden",
-    "ka-aerial",
-    "ka-living",
-    "ka-lounge",
-    "ka-plan"
-   ],
-   "docs": [
-    [
-     "Презентация (EN)",
-     "https://drive.google.com/file/d/1y0tUfSA8eZoQQb-ArnVDjv6uMb5sxilN/view"
-    ],
-    [
-     "Планировки",
-     "https://drive.google.com/drive/folders/1dwaEdCuFGxJfOHotxaLxh2NqBMMKro4_"
-    ],
-    [
-     "Фото комплекса",
-     "https://drive.google.com/drive/folders/1mfxIrZMH7oqgZK0hf1j_dq44NvrhGmQW"
-    ]
-   ],
-   "priceDate": "",
-   "units": [
-    {
-     "no": "A2-01",
-     "name": "Апартаменты 2+1",
-     "cat": "2",
-     "block": "Блок A",
-     "int": 63.4,
-     "price": null,
-     "img": "ka-living",
-     "link": "https://drive.google.com/drive/folders/1p8mHHFaQmpWQmeXwMAjxoNZNeiQwKQAt"
-    },
-    {
-     "no": "A3-03",
-     "name": "Апартаменты 2+1",
-     "cat": "2",
-     "block": "Блок A",
-     "int": 63.4,
-     "price": null,
-     "img": "ka-lounge",
-     "link": "https://drive.google.com/drive/folders/1Yyk-FFQWQzKHMIg2Cf-py2-dj0Kzd8u_"
-    }
-   ]
+    units:[{"id":"A2-01","label":"A2-01","blk":"A","t":"a2","rooms":"2+1","floor":"Готовые апартаменты с отделкой","net":63.4,"st":"a","note":"Цена по запросу в отделе продаж","cov":"ka-living","upd":"2026-12-01"},
+    {"id":"A3-03","label":"A3-03","blk":"A","t":"a2","rooms":"2+1","floor":"Готовые апартаменты с отделкой","net":63.4,"st":"a","note":"Цена по запросу в отделе продаж","cov":"ka-lounge","upd":"2026-12-01"}]
   },
   {
-   "id": "villas",
-   "name": "K Villas · Эсентепе",
-   "short": "K Villas",
-   "place": "Эсентепе, побережье",
-   "tag": "Частные виллы с бассейном в трёх минутах от пляжа",
-   "hero": "vk-pool",
-   "thumb": "v4-pool",
-   "status": "Готовы к заселению",
-   "about": "Частные виллы на побережье Эсентепе с собственным бассейном, садом и панорамными видами на море и горы. Villa K на 5 спален стоит на участке 950 м² и сдаётся полностью готовой, с дизайн-пакетом. Виллы 4C и 4D на 2 спальни с тремя ванными подойдут для жизни, отдыха или сдачи в аренду.",
-   "facts": [
-    [
-     "3 минуты",
-     "пешком до пляжа"
+    id:'kv', name:'K Villas', sub:'Виллы с бассейном у пляжа', place:'Эсентепе', short:'K Villas',
+    status:'Готовы к заселению', keys:'', priceDate:'14.10.2026', plans:['cash', 'own'], resale:true,
+    hero:'vk-pool', logo:'', tour:'https://app.cloudpano.com/tours/uK1DYu-12',
+    lead:'Частные виллы на побережье Эсентепе со своим бассейном, садом и видом на море и горы, в трёх минутах пешком от пляжа.',
+    about:[
+      'Частные виллы на побережье Эсентепе с собственным бассейном, садом и панорамными видами на море и горы.',
+      'Villa K на 5 спален стоит на участке 950 м² и сдаётся полностью готовой, с дизайн-пакетом и техникой Bosch. Виллы 4C и 4D на 2 спальни с тремя ванными подойдут для жизни, отдыха или сдачи в аренду.',
+      'В прайс-листе вилл план оплаты не указан — условия уточняйте в отделе продаж Kensington.'
     ],
-    [
-     "5 минут",
-     "до гольфа Korineum"
+    facts:[['3 минуты','пешком до пляжа'],['5 минут','до гольфа Korineum'],['Свой бассейн','и сад у каждой виллы'],['от £340 000','вилла 2+1']],
+    amen:['Частный бассейн','Ландшафтный сад','Терраса для отдыха','Панорамные виды на море и горы','Открытая гостиная-столовая','Окна в пол','Встроенные шкафы, дизайн-пакет','SPA и фитнес-центр рядом','Кафе, рестораны и супермаркет','Пляж и гольф'],
+    inv:[['Своя вилла у моря','3 минуты пешком до пляжа'],['Готово','можно заселяться и сдавать'],['3D-тур','Villa 4D можно показать онлайн']],
+    dist:[['Пляж, пешком','3 мин'],['Гольф-клуб Korineum','5 мин'],['Черепаший пляж','10 мин'],['Кирения','25 мин'],['Аэропорт Эрджан','45 мин'],['Аэропорт Ларнака','75 мин']],
+    gallery:['vk-pool','vk-terrace','vk-coast','vk-living','vk-dining','vk-bed','v4-pool','v4-drone','v4-living','v4-bed','v4-dining','v4-beach'],
+    folder:'https://drive.google.com/drive/folders/15CXmF77l3g-D1GtyLG91jlIegP81QYJK',
+    docs:[['Прайс-лист вилл','https://drive.google.com/file/d/1wA5IdhNfuI-Nlnu0oVqnz8dTF2_D03mY/view'],['Villa K · презентация','https://drive.google.com/file/d/1YG3jSy0f9N3-RWvlQ-GwIXYObBU0NqmX/view'],['Villa 4 · презентация','https://drive.google.com/file/d/1CuZd64hUM75nO7Wj34x_Pn2P6vj1RsiN/view'],['Villa 4D · тур 360°','https://app.cloudpano.com/tours/uK1DYu-12'],['Villa K · фото и видео','https://drive.google.com/drive/folders/17qjSR4_nUnNinZLpmNOypPSFjNR1niCV'],['Villa 4 · фото и видео','https://drive.google.com/drive/folders/1qH_oVkJpGmqUxGl1HxgQF1sxfIF3pVdh']],
+    types:[
+      {id:'vk', name:'Villa K', cat:'Вилла 5+1 на участке 950 м²', blocks:'Эсентепе',
+       desc:'Вилла на 5 спален и 5 ванных: 294 м² внутри, террасы 158 м², бассейн 50 м², участок 950 м². Сдаётся полностью готовой, с дизайн-пакетом и техникой Bosch.',
+       feat:['452 м² общая','5 спален, 5 ванных','Бассейн 50 м²','Участок 950 м²'],
+       ext:['vk-pool','vk-terrace','vk-coast','vk-ext'], int:['vk-living','vk-dining','vk-bed'], real:['vk-pool','vk-terrace','vk-living','vk-dining','vk-bed'], realNote:'Готовая вилла сегодня', plans:[]},
+      {id:'v4', name:'Вилла 2+1', cat:'Виллы 4C и 4D с бассейном', blocks:'Эсентепе',
+       desc:'Вилла на 2 спальни и 3 ванные: 108 м² внутри, терраса 25–34 м², бассейн 30 м², участок 250 м².',
+       feat:['142 м² общая','2 спальни, 3 ванные','Бассейн 30 м²','Участок 250 м²'],
+       ext:['v4-pool','v4-drone','v4-beach'], int:['v4-living','v4-dining','v4-bed'], real:['v4-pool','v4-drone','v4-living','v4-bed'], realNote:'Готовая вилла сегодня', plans:[]}
     ],
-    [
-     "Свой бассейн",
-     "и сад у каждой виллы"
-    ],
-    [
-     "2 и 5 спален",
-     "Villa 4C/4D и Villa K"
-    ]
-   ],
-   "plan": {
-    "dep": 50,
-    "months": 0,
-    "fee": 0,
-    "text": "Условия оплаты уточняйте у отдела продаж Kensington"
-   },
-   "amenities": [
-    {
-     "g": "Вилла",
-     "img": "vk-terrace",
-     "l": [
-      "Частный бассейн",
-      "Ландшафтный сад",
-      "Терраса для отдыха",
-      "Панорамные виды на море и горы"
-     ]
-    },
-    {
-     "g": "Интерьер",
-     "img": "vk-living",
-     "l": [
-      "Открытая гостиная-столовая",
-      "Окна в пол",
-      "Встроенная кухня, техника Bosch (Villa K)",
-      "Встроенные шкафы, дизайн-пакет"
-     ]
-    },
-    {
-     "g": "Рядом",
-     "img": "v4-beach",
-     "l": [
-      "SPA и фитнес-центр",
-      "Кафе, бистро, рестораны",
-      "Супермаркет",
-      "Пляж и гольф"
-     ]
-    }
-   ],
-   "location": [
-    [
-     "Пляж, пешком",
-     3
-    ],
-    [
-     "Гольф-клуб Korineum",
-     5
-    ],
-    [
-     "Черепаший пляж",
-     10
-    ],
-    [
-     "Кирения",
-     25
-    ],
-    [
-     "Аэропорт Эрджан",
-     45
-    ],
-    [
-     "Фамагуста",
-     50
-    ],
-    [
-     "Аэропорт Ларнака",
-     75
-    ]
-   ],
-   "costs": [],
-   "gallery": [
-    "vk-pool",
-    "vk-terrace",
-    "vk-coast",
-    "vk-living",
-    "vk-dining",
-    "vk-bed",
-    "v4-pool",
-    "v4-drone",
-    "v4-living",
-    "v4-bed"
-   ],
-   "docs": [
-    [
-     "Прайс-лист вилл",
-     "https://drive.google.com/file/d/1wA5IdhNfuI-Nlnu0oVqnz8dTF2_D03mY/view"
-    ],
-    [
-     "Villa K · презентация",
-     "https://drive.google.com/file/d/1YG3jSy0f9N3-RWvlQ-GwIXYObBU0NqmX/view"
-    ],
-    [
-     "Villa 4 · презентация",
-     "https://drive.google.com/file/d/1CuZd64hUM75nO7Wj34x_Pn2P6vj1RsiN/view"
-    ],
-    [
-     "Villa 4D · тур 360°",
-     "https://app.cloudpano.com/tours/uK1DYu-12"
-    ],
-    [
-     "Villa K · фото и видео",
-     "https://drive.google.com/drive/folders/17qjSR4_nUnNinZLpmNOypPSFjNR1niCV"
-    ],
-    [
-     "Villa 4 · фото и видео",
-     "https://drive.google.com/drive/folders/1qH_oVkJpGmqUxGl1HxgQF1sxfIF3pVdh"
-    ]
-   ],
-   "priceDate": "2026-10-14",
-   "units": [
-    {
-     "no": "Villa K",
-     "name": "Вилла 5+1, 5 ванных, бассейн 50 м²",
-     "cat": "villa",
-     "block": "Участок 950 м²",
-     "int": 294,
-     "ext": 158,
-     "total": 452,
-     "pool": 50,
-     "price": 1100000,
-     "img": "vk-pool",
-     "link": "https://drive.google.com/file/d/1YG3jSy0f9N3-RWvlQ-GwIXYObBU0NqmX/view"
-    },
-    {
-     "no": "Villa 4D",
-     "name": "Вилла 2+1, 3 ванных, бассейн 30 м²",
-     "cat": "villa",
-     "block": "Участок 250 м²",
-     "int": 108,
-     "ext": 34,
-     "total": 142,
-     "pool": 30,
-     "price": 375000,
-     "img": "v4-pool",
-     "link": "https://drive.google.com/file/d/1CuZd64hUM75nO7Wj34x_Pn2P6vj1RsiN/view",
-     "tour": "https://app.cloudpano.com/tours/uK1DYu-12"
-    },
-    {
-     "no": "Villa 4C",
-     "name": "Вилла 2+1, 3 ванных, бассейн 30 м²",
-     "cat": "villa",
-     "block": "Участок 250 м²",
-     "int": 108,
-     "ext": 25,
-     "total": 142,
-     "pool": 30,
-     "price": 340000,
-     "img": "v4-pool",
-     "link": "https://drive.google.com/file/d/1CuZd64hUM75nO7Wj34x_Pn2P6vj1RsiN/view"
-    }
-   ]
+    units:[{"id":"VK","label":"K","nm":"Вилла","t":"vk","rooms":"5+1","floor":"Отдельная вилла, участок 950 м²","gross":452,"net":294,"ter":158,"pool":50,"plot":950,"price":1100000,"st":"a","cov":"vk-pool","note":"Полностью готова, дизайн-пакет и техника Bosch","upd":"2026-10-14"},
+    {"id":"4D","label":"4D","nm":"Вилла","t":"v4","rooms":"2+1","floor":"Отдельная вилла, участок 250 м²","gross":142,"net":108,"ter":34,"pool":30,"plot":250,"price":375000,"st":"a","cov":"v4-pool","note":"3 ванные · есть 3D-тур","upd":"2026-10-14"},
+    {"id":"4C","label":"4C","nm":"Вилла","t":"v4","rooms":"2+1","floor":"Отдельная вилла, участок 250 м²","gross":142,"net":108,"ter":25,"pool":30,"plot":250,"price":340000,"st":"a","cov":"v4-drone","note":"3 ванные","upd":"2026-10-14"}]
   }
- ]
+  ]
 };
