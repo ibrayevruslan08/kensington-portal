@@ -1,14 +1,32 @@
 /**
- * K-Islands agent portal backend: Google Apps Script bound to a Google Sheet.
- * Sheets "Agents" and "Offers" are created on first run. Script property ADMIN_KEY protects the admin list.
+ * Kensington Cyprus agent portal · server (Google Apps Script bound to a Google Sheet).
+ * Setup: backend/SETUP.md. Sheets "Agents", "Offers", "Units" are created automatically.
+ *
+ * 1) Change ADMIN_PASSWORD below before deploying.
+ * 2) Passwords of agents never reach the server in plain text: the browser sends a SHA-256 hash.
+ * 3) Offers contain no client personal data — only units, prices and the payment plan.
  */
-const AGENT_COLS = ['id', 'created', 'fn', 'ln', 'agency', 'city', 'email', 'phone', 'updated'];
-const OFFER_COLS = ['id', 'agentId', 'agent', 'client', 'phone', 'objects', 'total', 'status', 'created', 'updated', 'json'];
+const ADMIN_PASSWORD = 'СМЕНИТЕ-ПАРОЛЬ';
 
+const AGENT_COLS = ['id', 'created', 'fn', 'ln', 'agency', 'role', 'city', 'email', 'phone', 'web', 'hash', 'token', 'lastLogin', 'logins', 'offers', 'blocked', 'logo'];
+const OFFER_COLS = ['id', 'agentId', 'agent', 'phone', 'name', 'units', 'total', 'brand', 'status', 'created', 'updated', 'json'];
+const UNIT_COLS = ['key', 'status', 'note', 'by', 'updated'];
+const PUBLIC = ['id', 'created', 'fn', 'ln', 'agency', 'role', 'city', 'email', 'phone', 'web', 'token', 'logo'];
+
+/* Works both inside a Google Sheet (Extensions → Apps Script) and as a standalone script: then it creates the sheet "Kensington · агенты" itself. */
+function ss_() {
+  const act = SpreadsheetApp.getActiveSpreadsheet(); if (act) return act;
+  const pr = PropertiesService.getScriptProperties(), id = pr.getProperty('SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  const ss = SpreadsheetApp.create('Kensington · агенты'); pr.setProperty('SHEET_ID', ss.getId()); return ss;
+}
 function sheet_(name, cols) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = ss_();
   let sh = ss.getSheetByName(name);
-  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1); sh.getRange(1, 1, 1, cols.length).setFontWeight('bold').setBackground('#1B6E80').setFontColor('#ffffff'); }
+  if (!sh) {
+    sh = ss.insertSheet(name); sh.appendRow(cols); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, cols.length).setFontWeight('bold').setBackground('#1B6E80').setFontColor('#FFFFFF');
+  }
   return sh;
 }
 function rows_(sh, cols) {
@@ -16,52 +34,112 @@ function rows_(sh, cols) {
   return v.map((r, i) => { const o = { _row: i + 2 }; cols.forEach((c, j) => o[c] = r[j]); return o; });
 }
 const norm_ = p => String(p || '').replace(/\D/g, '');
+const str_ = v => v instanceof Date ? v.toISOString() : String(v == null ? '' : v).replace(/^'/, '');
 const out_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+const pub_ = a => { const o = {}; PUBLIC.forEach(c => o[c] = str_(a[c])); return o; };
+const clean_ = (s, n) => String(s == null ? '' : s).replace(/^[=+\-@]+/, '').trim().slice(0, n || 120);
+function write_(sh, cols, rec, row) { const v = cols.map(c => rec[c] == null ? '' : rec[c]); if (row) sh.getRange(row, 1, 1, v.length).setValues([v]); else sh.appendRow(v); }
 function offersOf_(agentId) {
-  return rows_(sheet_('Offers', OFFER_COLS), OFFER_COLS).filter(o => o.agentId === agentId).map(o => { try { return JSON.parse(o.json); } catch (e) { return null; } }).filter(Boolean);
+  return rows_(sheet_('Offers', OFFER_COLS), OFFER_COLS).filter(o => o.agentId === agentId)
+    .map(o => { try { return JSON.parse(o.json); } catch (e) { return null; } }).filter(Boolean);
 }
-function agentOut_(a) { const o = {}; AGENT_COLS.forEach(c => o[c] = a[c] instanceof Date ? a[c].toISOString() : String(a[c] ?? '')); return o; }
+function statuses_() {
+  const m = {}; rows_(sheet_('Units', UNIT_COLS), UNIT_COLS).forEach(u => { if (u.key && u.status) m[String(u.key)] = String(u.status); }); return m;
+}
+const isAdmin_ = b => String(b.admin || '') === ADMIN_PASSWORD;
+
+function handle_(b) {
+  const now = new Date().toISOString();
+  if (b.action === 'ping') return { ok: true };
+  if (b.action === 'status') return { ok: true, units: statuses_() };
+
+  const ag = sheet_('Agents', AGENT_COLS), list = rows_(ag, AGENT_COLS);
+  const byPhone = p => list.find(x => norm_(x.phone) === norm_(p));
+
+  if (b.action === 'register') {
+    const a = b.agent || {};
+    if (norm_(a.phone).length < 8 || !b.hash) return { ok: false, error: 'phone' };
+    if (!clean_(a.fn) || !clean_(a.agency)) return { ok: false, error: 'fields' };
+    if (byPhone(a.phone)) return { ok: false, error: 'exists' };
+    const rec = { id: 'AG' + Date.now().toString(36).toUpperCase(), created: now, fn: clean_(a.fn, 60), ln: clean_(a.ln, 60), agency: clean_(a.agency), role: clean_(a.role), city: clean_(a.city),
+      email: clean_(a.email), phone: "'+" + norm_(a.phone), web: clean_(a.web), hash: b.hash, token: Utilities.getUuid(), lastLogin: now, logins: 1, offers: 0, blocked: '' };
+    write_(ag, AGENT_COLS, rec);
+    return { ok: true, agent: pub_(rec), id: rec.id, token: rec.token, units: statuses_() };
+  }
+  if (b.action === 'login') {
+    const a = byPhone(b.phone);
+    if (!a) return { ok: false, error: 'not_found' };
+    if (a.blocked) return { ok: false, error: 'blocked' };
+    if (a.hash !== b.hash) return { ok: false, error: 'password' };
+    if (!a.token) a.token = Utilities.getUuid(); a.lastLogin = now; a.logins = (Number(a.logins) || 0) + 1; write_(ag, AGENT_COLS, a, a._row);
+    return { ok: true, agent: pub_(a), offers: offersOf_(a.id), units: statuses_() };
+  }
+
+  /* ---------- admin ---------- */
+  if (b.action === 'admin') {
+    if (!isAdmin_(b)) return { ok: false, error: 'admin' };
+    const offers = rows_(sheet_('Offers', OFFER_COLS), OFFER_COLS).map(o => ({ id: str_(o.id), agentId: str_(o.agentId), agent: str_(o.agent), phone: str_(o.phone), name: str_(o.name), units: str_(o.units), total: Number(o.total) || 0, brand: str_(o.brand), status: str_(o.status), created: str_(o.created), updated: str_(o.updated) }));
+    const agents = list.map(a => { const o = {}; AGENT_COLS.filter(c => c !== 'hash' && c !== 'token' && c !== 'logo').forEach(c => o[c] = str_(a[c])); return o; });
+    return { ok: true, agents: agents, offers: offers, units: statuses_() };
+  }
+  if (b.action === 'setStatus') {
+    if (!isAdmin_(b)) return { ok: false, error: 'admin' };
+    const sh = sheet_('Units', UNIT_COLS), ex = rows_(sh, UNIT_COLS).find(u => String(u.key) === String(b.key));
+    if (!/^[a-z0-9]{2,4}:[\w\- ]+$/i.test(String(b.key || '')) || !/^[arsn]$/.test(String(b.status || ''))) return { ok: false, error: 'bad' };
+    write_(sh, UNIT_COLS, { key: b.key, status: b.status, note: clean_(b.note), by: 'admin', updated: now }, ex && ex._row);
+    return { ok: true, units: statuses_() };
+  }
+  if (b.action === 'resetPassword' || b.action === 'block' || b.action === 'deleteAgent') {
+    if (!isAdmin_(b)) return { ok: false, error: 'admin' };
+    const a = list.find(x => x.id === b.id); if (!a) return { ok: false, error: 'not_found' };
+    if (b.action === 'deleteAgent') { ag.deleteRow(a._row); return { ok: true }; }
+    if (b.action === 'block') a.blocked = b.blocked ? 'да' : '';
+    if (b.action === 'resetPassword') { if (!b.hash) return { ok: false, error: 'bad' }; a.hash = b.hash; a.token = ''; }
+    write_(ag, AGENT_COLS, a, a._row); return { ok: true };
+  }
+
+  /* ---------- signed-in agent ---------- */
+  const me = list.find(x => norm_(x.phone) === norm_(b.phone) && b.token && x.token === b.token);
+  if (!me) return { ok: false, error: 'auth' };
+  if (me.blocked) return { ok: false, error: 'blocked' };
+
+  if (b.action === 'me') return { ok: true, agent: pub_(me), offers: offersOf_(me.id), units: statuses_() };
+  if (b.action === 'profile') {
+    const p = b.agent || {};
+    ['fn', 'ln', 'agency', 'role', 'city', 'email', 'web'].forEach(k => { if (p[k] != null) me[k] = clean_(p[k]); });
+    if (p.logo != null) me.logo = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.logo) && p.logo.length < 48000 ? p.logo : '';
+    write_(ag, AGENT_COLS, me, me._row);
+    return { ok: true };
+  }
+  if (b.action === 'saveOffer') {
+    const o = b.offer || {}, s = b.summary || {}, sh = sheet_('Offers', OFFER_COLS);
+    const all = rows_(sh, OFFER_COLS), ex = all.find(x => x.id === o.id && x.agentId === me.id);
+    write_(sh, OFFER_COLS, { id: o.id, agentId: me.id, agent: me.fn + ' ' + me.ln + ' (' + me.agency + ')', phone: "'" + str_(me.phone), name: clean_(s.name, 200), units: clean_(s.units, 300), total: Number(s.total) || 0,
+      brand: o.brand === 'agent' ? 'без логотипа' : 'с логотипом', status: o.status === 'sent' ? 'отправлено' : 'черновик', created: o.created || now, updated: now, json: JSON.stringify(o).slice(0, 45000) }, ex && ex._row);
+    me.offers = all.filter(x => x.agentId === me.id).length + (ex ? 0 : 1); write_(ag, AGENT_COLS, me, me._row);
+    return { ok: true };
+  }
+  if (b.action === 'deleteOffer') {
+    const sh = sheet_('Offers', OFFER_COLS), ex = rows_(sh, OFFER_COLS).find(x => x.id === b.id && x.agentId === me.id);
+    if (ex) sh.deleteRow(ex._row);
+    return { ok: true };
+  }
+  return { ok: false, error: 'action' };
+}
 
 function doPost(e) {
-  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  const lock = LockService.getScriptLock();
   try {
-    const b = JSON.parse(e.postData.contents || '{}');
-    const ag = sheet_('Agents', AGENT_COLS), list = rows_(ag, AGENT_COLS);
-    if (b.action === 'register') {
-      const a = b.agent || {}; if (norm_(a.phone).length < 8) return out_({ ok: false, error: 'phone' });
-      let ex = list.find(x => x.id === a.id) || list.find(x => norm_(x.phone) === norm_(a.phone));
-      const rec = Object.assign({}, ex || {}, a, { id: ex ? ex.id : a.id, created: ex ? ex.created : (a.created || new Date().toISOString()), updated: new Date().toISOString(), phone: "'" + String(a.phone).replace(/^'/, '') });
-      const row = AGENT_COLS.map(c => rec[c] ?? '');
-      if (ex) ag.getRange(ex._row, 1, 1, row.length).setValues([row]); else ag.appendRow(row);
-      return out_({ ok: true, agent: agentOut_(Object.assign(rec, { phone: a.phone })), offers: offersOf_(rec.id) });
-    }
-    if (b.action === 'login') {
-      const a = list.find(x => norm_(x.phone) === norm_(b.phone));
-      return a ? out_({ ok: true, agent: agentOut_(a), offers: offersOf_(a.id) }) : out_({ ok: false, error: 'not_found' });
-    }
-    if (b.action === 'offer') {
-      const a = list.find(x => x.id === b.agentId); if (!a) return out_({ ok: false, error: 'agent' });
-      const o = b.offer || {}, sh = sheet_('Offers', OFFER_COLS), ex = rows_(sh, OFFER_COLS).find(x => x.id === o.id);
-      const tot = (o.items || []).reduce((s, i) => s + (parseFloat(String(i.price).replace(/[^\d.]/g, '')) || 0), 0);
-      const row = [o.id, a.id, a.fn + ' ' + a.ln + ' (' + a.agency + ')', o.client || '', o.phone ? "'" + o.phone : '', (o.items || []).map(i => i.type + (i.unit ? ' ' + i.unit : '')).join(', '), tot, o.status || 'draft', o.created || '', o.updated || '', JSON.stringify(o)];
-      if (ex) sh.getRange(ex._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
-      return out_({ ok: true });
-    }
-    if (b.action === 'deleteOffer') {
-      const sh = sheet_('Offers', OFFER_COLS), ex = rows_(sh, OFFER_COLS).find(x => x.id === b.id && x.agentId === b.agentId);
-      if (ex) sh.deleteRow(ex._row);
-      return out_({ ok: true });
-    }
-    if (b.action === 'admin') {
-      const key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
-      if (!key || b.key !== key) return out_({ ok: false, error: 'key' });
-      const offers = rows_(sheet_('Offers', OFFER_COLS), OFFER_COLS).map(o => ({ id: o.id, agentId: o.agentId, client: o.client, total: o.total, status: o.status, updated: String(o.updated) }));
-      return out_({ ok: true, agents: list.map(agentOut_), offers: offers });
-    }
-    return out_({ ok: false, error: 'action' });
+    lock.waitLock(20000);
+    const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    return out_(handle_(b));
   } catch (err) {
-    return out_({ ok: false, error: String(err) });
-  } finally { lock.releaseLock(); }
+    return out_({ ok: false, error: 'server', detail: String(err) });
+  } finally { try { lock.releaseLock(); } catch (x) {} }
 }
-function doGet() { return out_({ ok: true, service: 'K-Islands agent portal' }); }
-function setup() { sheet_('Agents', AGENT_COLS); sheet_('Offers', OFFER_COLS); }
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.action === 'status') return out_(handle_({ action: 'status' }));
+  return out_({ ok: true, service: 'Kensington Cyprus agent portal' });
+}
+function setup() { sheet_('Agents', AGENT_COLS); sheet_('Offers', OFFER_COLS); sheet_('Units', UNIT_COLS); Logger.log('Таблица: ' + ss_().getUrl()); }
