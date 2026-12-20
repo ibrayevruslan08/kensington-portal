@@ -2,7 +2,7 @@
 window.CC = {
   updated: '2026-12-01',
   /* Google Apps Script web-app URL (see backend/SETUP.md). */
-  api: '',
+  api: 'https://script.google.com/macros/s/AKfycbyXyBhW8Lmxlspqw-SC-IsnPVkZizTdC1RTFDKAki3AUMc_qQcHWkfu9VaYn9WHSnOQ/exec',
   company: {
     name: 'Kensington Cyprus',
     tag: 'Застройщик Северного Кипра · K-Islands, Thalassa, Karpasia Elit, K Villas',
