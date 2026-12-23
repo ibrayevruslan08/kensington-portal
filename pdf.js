@@ -301,7 +301,7 @@ async function pages(O, ME, X){
         ctx.fillStyle = C.line; ctx.fillRect(M + 14, ey - 34, W - 2 * M - 28, 1);
         text(ctx, e.n, M + 14, ey, {s:21, w:600, c:C.ink, max:560});
         text(ctx, e.when, M + 14, ey + 24, {s:15, c:C.mut, max:600});
-        text(ctx, e.pct ? (X.pct ? X.pct(e.pct) : String(e.pct).replace('.', ',') + '%') : 'от ' + X.money(2000), W - M - 260, ey + 8, {a:'right', s:19, w:600, c:C.goldd});
+        text(ctx, e.pct ? (X.pct ? X.pct(e.pct) : String(e.pct).replace('.', ',') + '%') : e.id === 'lawyer' ? 'от ' + X.money(2000) : 'фикс.', W - M - 260, ey + 8, {a:'right', s:19, w:600, c:C.goldd});
         text(ctx, X.money(e.amt), W - M - 14, ey + 8, {a:'right', s:24, w:700, c:C.navy});
         ey += 66;
       });
